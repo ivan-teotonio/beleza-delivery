@@ -62,4 +62,38 @@ describe('criarCarregadorCoalescido', () => {
 
     expect(await jaResolveu(recarregando)).toBe(true);
   });
+
+  it('coalesce recarregars concorrentes em uma única busca nova após drenar', async () => {
+    const primeiraBusca = defer<string>();
+    const novaBusca = defer<string>();
+    const buscar = vi
+      .fn<() => Promise<string>>()
+      .mockImplementationOnce(() => primeiraBusca.promise)
+      .mockImplementationOnce(() => novaBusca.promise);
+    const { carregar, recarregar } = criarCarregadorCoalescido(buscar);
+
+    const emAndamento = carregar();
+    const primeiroRecarregar = recarregar();
+    const segundoRecarregar = recarregar();
+
+    expect(segundoRecarregar).toBe(primeiroRecarregar);
+    expect(buscar).toHaveBeenCalledTimes(1);
+    expect(await jaResolveu(primeiroRecarregar)).toBe(false);
+    expect(await jaResolveu(segundoRecarregar)).toBe(false);
+
+    primeiraBusca.resolver('perfil antigo');
+    await emAndamento;
+    await Promise.resolve();
+
+    expect(buscar).toHaveBeenCalledTimes(2);
+    expect(await jaResolveu(primeiroRecarregar)).toBe(false);
+    expect(await jaResolveu(segundoRecarregar)).toBe(false);
+
+    novaBusca.resolver('perfil novo');
+    await Promise.all([primeiroRecarregar, segundoRecarregar]);
+
+    expect(await jaResolveu(primeiroRecarregar)).toBe(true);
+    expect(await jaResolveu(segundoRecarregar)).toBe(true);
+    expect(buscar).toHaveBeenCalledTimes(2);
+  });
 });

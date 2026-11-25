@@ -5,6 +5,7 @@ export interface CarregadorCoalescido<T> {
 
 export function criarCarregadorCoalescido<T>(buscar: () => Promise<T>): CarregadorCoalescido<T> {
   let emAndamento: Promise<void> | null = null;
+  let recarregando: Promise<void> | null = null;
 
   function iniciar(): Promise<void> {
     let promessa!: Promise<void>;
@@ -19,15 +20,24 @@ export function criarCarregadorCoalescido<T>(buscar: () => Promise<T>): Carregad
 
   return {
     carregar: () => emAndamento ?? iniciar(),
-    recarregar: async () => {
-      if (emAndamento) {
-        try {
-          await emAndamento;
-        } catch {
-          // Drena a busca anterior mesmo que ela tenha falhado.
+    recarregar: () => {
+      if (recarregando) return recarregando;
+
+      const promessa = (async () => {
+        if (emAndamento) {
+          try {
+            await emAndamento;
+          } catch {
+            // Drena a busca anterior mesmo que ela tenha falhado.
+          }
         }
-      }
-      await iniciar();
+        await iniciar();
+      })().finally(() => {
+        if (recarregando === promessa) recarregando = null;
+      });
+
+      recarregando = promessa;
+      return promessa;
     },
   };
 }
