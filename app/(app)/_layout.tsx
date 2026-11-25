@@ -7,8 +7,16 @@ import { useSession } from '../../src/providers/SessionProvider';
 import { colors } from '../../src/theme';
 
 export default function AppLayout() {
-  const { loading, session, perfil, perfilLoading, erroPerfil, recarregarPerfil, precisaOnboarding } =
-    useSession();
+  const {
+    loading,
+    session,
+    perfil,
+    perfilLoading,
+    erroPerfil,
+    recarregarPerfil,
+    precisaOnboarding,
+    cadastroIncompleto,
+  } = useSession();
 
   if (loading || (session && perfilLoading && !perfil)) {
     return (
@@ -27,6 +35,8 @@ export default function AppLayout() {
       </Screen>
     );
   }
+
+  if (cadastroIncompleto) return <Redirect href="/escolher-tipo" />;
 
   if (precisaOnboarding) return <Redirect href="/onboarding-profissional" />;
 

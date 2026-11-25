@@ -10,6 +10,7 @@ import React, {
 import { AppState, Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { meuPerfil, registrarDispositivo, sair, sairDeTodosOsDispositivos } from '../lib/api';
+import { criarCarregadorCoalescido } from '../lib/carregador';
 import { mensagemErro } from '../lib/errors';
 import { prepararNotificacoes } from '../lib/notifications';
 import { cacheClear, cacheGet, cacheSet } from '../lib/offline/db';
@@ -25,6 +26,7 @@ interface SessionContextValue {
   perfilStale: boolean;
   erroPerfil: string | null;
   precisaOnboarding: boolean;
+  cadastroIncompleto: boolean;
   recarregarPerfil: () => Promise<void>;
   encerrarSessao: () => Promise<void>;
   encerrarTodasAsSessoes: () => Promise<void>;
@@ -45,11 +47,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [perfilStale, setPerfilStale] = useState(false);
   const [erroPerfil, setErroPerfil] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
-  const perfilEmAndamento = useRef(false);
 
-  const carregarPerfil = useCallback(async () => {
-    if (perfilEmAndamento.current) return;
-    perfilEmAndamento.current = true;
+  const buscarPerfil = useCallback(async () => {
     setPerfilLoading(true);
     try {
       const dados = await meuPerfil();
@@ -67,10 +66,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setErroPerfil(mensagemErro(erro));
       }
     } finally {
-      perfilEmAndamento.current = false;
       setPerfilLoading(false);
     }
   }, []);
+
+  const carregador = useMemo(() => criarCarregadorCoalescido(buscarPerfil), [buscarPerfil]);
+  const carregarPerfil = carregador.carregar;
+  const recarregarPerfil = carregador.recarregar;
 
   useEffect(() => {
     let ativo = true;
@@ -147,10 +149,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [usuarioId]);
 
-  const recarregarPerfil = useCallback(async () => {
-    await carregarPerfil();
-  }, [carregarPerfil]);
-
   const encerrarSessao = useCallback(async () => {
     try {
       await sair();
@@ -178,6 +176,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const tipo = (perfil?.usuario?.tipo ?? null) as TipoConta | null;
   const precisaOnboarding = tipo === 'profissional' && !perfil?.profissional;
+  const cadastroIncompleto = tipo === 'incompleto';
 
   const valor = useMemo<SessionContextValue>(
     () => ({
@@ -189,6 +188,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       perfilStale,
       erroPerfil,
       precisaOnboarding,
+      cadastroIncompleto,
       recarregarPerfil,
       encerrarSessao,
       encerrarTodasAsSessoes,
@@ -202,6 +202,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       perfilStale,
       erroPerfil,
       precisaOnboarding,
+      cadastroIncompleto,
       recarregarPerfil,
       encerrarSessao,
       encerrarTodasAsSessoes,
