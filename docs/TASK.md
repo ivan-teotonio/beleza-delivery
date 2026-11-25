@@ -50,18 +50,18 @@ Tasks abaixo preservadas do `origin/main` (v4.0) **textualmente** e marcadas com
 
 > Mapa de substituição: T114→T713, T115→T714, T116→T715, T117→T716, T118→T717, T119→T718, T120→T719, T121→T720, T122→T721, T123→T722. OTP de **6 dígitos/4800 s**, sem senha; T114–T119 (do `main`), T703 e T712 estão superadas.
 
-- [ ] **T713** | RF02, RNF01 | Base de rework e documentação única (RFC, SPEC v2.1, CONSTITUTION v1.5, PLAN v5.1, TASK v4.1) | T102, T103
-- [ ] **T714** | RNF01 | Config local, template e runbook; remoção de `codigo_acesso` e das Edge Functions em banco | T713
-- [ ] **T715** | RF02 | Perfil `incompleto`, RPC `definir_tipo_conta` e pgTAP | T714
-- [ ] **T716** | RF02 | Tipos, rotas e helpers de contagem do OTP de 4800 s | T715
-- [ ] **T717** | RNF01 | Mensagens de erro do OTP em português (inclui 429) | T716
-- [ ] **T718** | RF02, RNF01 | API nativa sem senha (`signInWithOtp`/`verifyOtp`), preservando logout global | T716, T717
-- [ ] **T719** | RF02 | Sessão, coalescência de perfil e guard de conta incompleta | T716, T718
-- [ ] **T720** | RF02, CU 1.2, CU 1.4 | Telas de e-mail → código e orquestração pós-verificação | T718, T719
-- [ ] **T721** | RF02, RF03, CU 1.5 | Escolha de tipo e perfil em etapas | T720
-- [ ] **T722** | RNF01 | Verificação final, fechamento das tasks e registro de pendências | T713–T721
+- [x] **T713** | RF02, RNF01 | Base de rework e documentação única (RFC, SPEC v2.1, CONSTITUTION v1.5, PLAN v5.1, TASK v4.1) | T102, T103 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T714** | RNF01 | Config local, template e runbook; remoção de `codigo_acesso` e das Edge Functions em banco | T713 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T715** | RF02 | Perfil `incompleto`, RPC `definir_tipo_conta` e pgTAP | T714 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T716** | RF02 | Tipos, rotas e helpers de contagem do OTP de 4800 s | T715 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T717** | RNF01 | Mensagens de erro do OTP em português (inclui 429) | T716 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T718** | RF02, RNF01 | API nativa sem senha (`signInWithOtp`/`verifyOtp`), preservando logout global | T716, T717 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T719** | RF02 | Sessão, coalescência de perfil e guard de conta incompleta | T716, T718 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T720** | RF02, CU 1.2, CU 1.4 | Telas de e-mail → código e orquestração pós-verificação | T718, T719 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T721** | RF02, RF03, CU 1.5 | Escolha de tipo e perfil em etapas | T720 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
+- [x] **T722** | RNF01 | Verificação final, fechamento das tasks e registro de pendências | T713–T721 | ✅ **2026-11-24** — implementação concluída; pgTAP runtime, E2E, hosted/SMTP/template e Edge Functions remotas pendentes (ver nota)
 
-> **Nota (2026-11-24):** a conclusão de cada task será marcada com ✅ **somente como conclusão da implementação**. O runtime do pgTAP (`supabase db test`) e o checklist ponta a ponta local/no dispositivo permanecem **pendentes**: a CLI do Supabase não está disponível neste ambiente e o acesso ao projeto hospedado/SMTP não foi confirmado. `npm run doctor` falha por patches Expo preexistentes em `package.json` não alterado. Detalhes em `docs/runbook-supabase-auth.md`.
+> **Nota de fechamento (2026-11-24):** T713–T722 estão ✅ **somente como conclusão da implementação**. Permanecem **pendentes**: (1) runtime do pgTAP (`supabase db test`) — CLI disponível via `npx --no-install supabase` (v3.4.0), mas a stack local/Postgres está indisponível (`ECONNREFUSED 127.0.0.1:54322`), portanto pgTAP **não executado**, nunca PASS; (2) checklist E2E local/no dispositivo; (3) verificação no projeto hospedado/SMTP/template; (4) remoção das Edge Functions no projeto hospedado. `npm run doctor` falha com exit 1 preexistente por 12 patches Expo em `package.json` não alterado (registrado, não corrigido). Nenhuma escrita remota, push, PR, merge ou deploy foi feito. Matriz de verificação em `docs/runbook-supabase-auth.md`.
 
 ## M2 — Serviços, Agenda e Portfólio
 

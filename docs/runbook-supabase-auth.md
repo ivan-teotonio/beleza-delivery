@@ -46,7 +46,28 @@ Executar este checklist manualmente no projeto hospedado antes de qualquer deplo
 - [ ] **(7)** Códigos antigos deixam de valer; **sessões JWT/refresh já emitidas nao sao revogadas** (decisão registrada); novos logins usam OTP nativo.
 - [ ] **(8)** Confirmar que nenhum cliente chama mais /codigo-acesso.
 
-## Bloqueio atual
+## 8. Verificação final (2026-11-24 — conclusão da implementação)
 
-- O responsável **não confirmou acesso** ao hosted/SMTP: não foi possível confirmar acesso ao projeto hospedado nem ao SMTP, e portanto não há como validar no remoto o template com `{{ .Token }}`, a expiração de 4800 s, o cadastro habilitado, o "Confirm email" desligado e a senha desligada.
-- **Validação ponta a ponta só local por ora** — o ambiente local com Inbucket é o escopo de validação atual.
+Comandos executados neste branch (base `505cf02`; matriz registrada antes do commit de fechamento):
+
+| Comando | Exit | Resultado observado |
+|---------|------|---------------------|
+| `npm run typecheck` | `0` | `tsc --noEmit`, sem erros. |
+| `npm test` | `0` | `Test Files  7 passed (7)`; `Tests  49 passed (49)`. |
+| `npm run export:android` | `0` | `Android Bundled 30601ms ... (1497 modules)`; `Exported: dist`. |
+| `npm run doctor` | `1` (falha conhecida) | `19/20 checks passed. 1 checks failed.`; `12 packages out of date.` |
+| `git grep -nE 'Esqueci minha senha\|redefinir-senha\|recuperarSenha\|signInWithPassword\|codigo_acesso\|solicitarCodigoAcesso\|entrarComCodigo\|000000' -- app src supabase/functions` | `0` (1 ocorrência benigna) | Único match: `src/theme/index.ts:34:  black: '#000000',` — token de cor do tema, **não** é OTP/código. Nenhum padrão de senha/código antigo/código de acesso do grep foi encontrado. |
+
+- A remoção prévia foi confirmada: `app/redefinir-senha.tsx` e a `Stack.Screen` `redefinir-senha` **não existem**; nenhuma rota de recuperação de senha foi adicionada.
+- Busca ampliada (`git grep -niE 'senha|password|c[óo]digo_acesso|edge function' -- app src supabase/functions`): somente `src/components/TextField.tsx:92` (`Mostrar senha`/`Ocultar senha`, rótulo genérico de componente sem chamadores com `secureTextEntry`) e `src/lib/api.test.ts:49` (`envia sem senha ou metadata`). Nenhum fluxo de senha no app.
+- Restrições mantidas: app sem senha, OTP nunca gravado em logs/cache, textos em português, nenhuma escrita remota.
+
+## Pendências registradas (não são PASS)
+
+- **Runtime do pgTAP (`supabase db test`) não executado:** a CLI do Supabase está disponível via `npx --no-install supabase` (v3.4.0), mas a stack local/Postgres/Docker está indisponível (`ECONNREFUSED 127.0.0.1:54322`). O teste permanece **pendente**, nunca registrado como PASS.
+- **E2E local/no dispositivo pendente:** o checklist ponta a ponta (envio/recebimento do OTP de 6 dígitos/4800 s, reenvio, sessão, logout global) não foi executado.
+- **Hosted/SMTP/template não confirmado:** o responsável **não confirmou acesso** ao hosted/SMTP; não há como validar no remoto o template com `{{ .Token }}`, a expiração de 4800 s, o cadastro habilitado, o "Confirm email" desligado e a senha desligada. Nenhuma escrita remota foi feita neste rework.
+- **Remoção das Edge Functions no projeto hospedado pendente** (seção 7): nenhuma remoção remota foi executada; depende de autorização explícita.
+- **`npm run doctor` preexistente:** exit `1` por 12 patches Expo em `package.json` **não alterado** (ex.: `expo` encontrado `58.0.23`, esperado `~58.0.26`; `expo-router` `58.0.30`, esperado `~58.0.32`). Falha registrada, não corrigida.
+
+**Status de fechamento:** T713–T722 marcadas como ✅ em `docs/TASK.md` **somente como conclusão da implementação**; as pendências acima permanecem em aberto antes de qualquer release/deploy.
