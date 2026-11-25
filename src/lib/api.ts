@@ -1,5 +1,5 @@
+import type { Session } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabase } from './supabase';
-import { codigoEhValido, normalizarEmail } from './codigoAcesso';
 import { AppError, erroDeRpc, mensagemErro } from './errors';
 import type {
   Agendamento,
@@ -16,7 +16,6 @@ import type {
   RelatorioProfissional,
   ResultadoBusca,
   Servico,
-  TipoConta,
 } from './types';
 
 // ------------------------------------------------------------
@@ -33,90 +32,30 @@ function falha(error: unknown): never {
 }
 
 // ------------------------------------------------------------
-// Autenticação sem senha (SPEC v1.5 — RF33/RF34)
+// Autenticação (Supabase Auth)
 // ------------------------------------------------------------
-export type TipoCadastro = Exclude<TipoConta, 'admin'>;
-
-export interface SolicitarCodigoInput {
-  nome: string;
-  email: string;
-  tipo: TipoCadastro;
-}
-
-export interface SolicitarCodigoResultado {
-  ok: boolean;
-  reenviar_em: number;
-  /** Presente apenas quando DEMO_MODE=true no servidor. */
-  codigo_demo?: string;
-}
-
-/** Erro de cooldown: informa em quantos segundos um novo código pode ser enviado. */
-export class ErroCooldownCodigo extends AppError {
-  reenviarEm: number;
-
-  constructor(mensagem: string, reenviarEm: number) {
-    super(mensagem);
-    this.reenviarEm = reenviarEm;
-  }
-}
-
-async function chamarFunction<T>(nome: string, corpo: unknown): Promise<T> {
-  let resposta: Response;
-  try {
-    resposta = await fetch(`${SUPABASE_URL}/functions/v1/${nome}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      },
-      body: JSON.stringify(corpo),
-    });
-  } catch (erro) {
-    if (__DEV__) console.warn(`[api] fetch falhou (${nome}):`, erro);
-    falha(new Error('Sem conexão com o servidor. Verifique sua internet e tente novamente.'));
-  }
-
-  let dados: Record<string, unknown> = {};
-  try {
-    dados = (await resposta.json()) as Record<string, unknown>;
-  } catch {
-    // Resposta sem corpo.
-  }
-
-  if (!resposta.ok) {
-    const mensagem = typeof dados.erro === 'string' ? dados.erro : 'Não foi possível concluir a solicitação.';
-    if (resposta.status === 429 && typeof dados.reenviar_em === 'number') {
-      throw new ErroCooldownCodigo(mensagem, dados.reenviar_em);
-    }
-    throw new AppError(mensagem);
-  }
-
-  return dados as T;
-}
-
-/** RF33 — cria a conta se necessário e envia o código de acesso ao e-mail. */
-export async function solicitarCodigoAcesso(input: SolicitarCodigoInput): Promise<SolicitarCodigoResultado> {
-  return chamarFunction<SolicitarCodigoResultado>('solicitar-codigo-acesso', {
-    nome: input.nome.trim(),
-    email: normalizarEmail(input.email),
-    tipo: input.tipo,
-  });
-}
-
-/** RF34 — valida o código e troca o token_hash por uma sessão do Supabase. */
-export async function entrarComCodigo(email: string, codigo: string) {
-  if (!codigoEhValido(codigo)) throw new AppError('Digite os 6 dígitos do código recebido.');
-  const validado = await chamarFunction<{ token_hash: string; email: string }>('validar-codigo-acesso', {
-    email: normalizarEmail(email),
-    codigo: codigo.replace(/\D/g, ''),
-  });
-  const { data, error } = await supabase.auth.verifyOtp({
-    token_hash: validado.token_hash,
-    type: 'magiclink',
+export async function enviarCodigo(email: string): Promise<{ enviadoEmMs: number }> {
+  const { error } = await supabase.auth.signInWithOtp({
+    email: email.trim().toLowerCase(),
+    options: { shouldCreateUser: true },
   });
   if (error) falha(error);
-  return data;
+  return { enviadoEmMs: Date.now() };
+}
+
+export async function verificarCodigo(email: string, token: string): Promise<Session> {
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: email.trim().toLowerCase(),
+    token: token.trim(),
+    type: 'email',
+  });
+  if (error) falha(error);
+  if (!data.session) throw new AppError('Não foi possível entrar. Solicite um novo código.');
+  return data.session;
+}
+
+export async function definirTipoConta(tipo: 'cliente' | 'profissional'): Promise<void> {
+  await rpc<void>('definir_tipo_conta', { p_tipo: tipo });
 }
 
 export async function sair() {
@@ -139,7 +78,8 @@ export async function sairDeTodosOsDispositivos() {
         Authorization: `Bearer ${token}`,
       },
     });
-  } catch {
+  } catch (erro) {
+    if (__DEV__) console.warn('[api] fetch falhou (logout global):', erro);
     falha(new Error('Sem conexão com o servidor. Verifique sua internet e tente novamente.'));
   }
   if (!resposta.ok) throw new AppError('Não foi possível encerrar as sessões. Tente novamente.');
