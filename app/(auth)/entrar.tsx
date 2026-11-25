@@ -9,7 +9,7 @@ import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { FormError } from '../../src/components/ErrorState';
 import { Notice } from '../../src/components/Notice';
-import { ErroCooldownCodigo, solicitarCodigoAcesso } from '../../src/lib/api';
+import { enviarCodigo } from '../../src/lib/api';
 import { mensagemErro } from '../../src/lib/errors';
 import { colors, radius, spacing } from '../../src/theme';
 
@@ -25,32 +25,21 @@ export default function Entrar() {
   const [carregando, setCarregando] = useState(false);
   const modoDemo = process.env.EXPO_PUBLIC_ENABLE_DEMO === 'true';
 
-  async function enviarCodigo(emailSolicitado = email) {
+  async function acessar() {
     setErro(null);
-    if (!emailSolicitado.trim() || !emailSolicitado.includes('@')) {
+    if (!email.trim() || !email.includes('@')) {
       setErro('Informe um e-mail válido.');
       return;
     }
     setCarregando(true);
     try {
-      const resultado = await solicitarCodigoAcesso({
-        nome: '',
-        email: emailSolicitado,
-        tipo: 'cliente',
+      const { enviadoEmMs } = await enviarCodigo(email);
+      router.push({
+        pathname: '/confirmar-codigo',
+        params: { email: email.trim().toLowerCase(), enviadoEm: String(enviadoEmMs) },
       });
-      const parametros = new URLSearchParams({
-        email: emailSolicitado.trim().toLowerCase(),
-        origem: 'login',
-        reenviar_em: String(resultado.reenviar_em ?? 60),
-      });
-      if (resultado.codigo_demo) parametros.set('demo', resultado.codigo_demo);
-      router.push(`/codigo-acesso?${parametros.toString()}`);
     } catch (falha) {
-      if (falha instanceof ErroCooldownCodigo) {
-        setErro(`Aguarde ${falha.reenviarEm} s para receber outro código.`);
-      } else {
-        setErro(mensagemErro(falha));
-      }
+      setErro(mensagemErro(falha));
     } finally {
       setCarregando(false);
     }
@@ -80,8 +69,8 @@ export default function Entrar() {
         <AppText variant="subtitle" style={styles.secao}>
           Entrar na sua conta
         </AppText>
-        <AppText variant="body" color={colors.textMuted} style={styles.descricao}>
-          Informe seu e-mail. Enviaremos um código de acesso para você entrar — sem senha.
+        <AppText variant="body" color={colors.textMuted} style={styles.ajuda}>
+          Informe seu e-mail para entrar ou criar sua conta
         </AppText>
 
         <FormError mensagem={erro} />
@@ -98,40 +87,27 @@ export default function Entrar() {
           autoComplete="email"
           textContentType="emailAddress"
           leftIcon="mail-outline"
-          returnKeyType="send"
-          onSubmitEditing={() => void enviarCodigo()}
+          returnKeyType="go"
+          onSubmitEditing={() => void acessar()}
           editable={!carregando}
         />
 
         <Button
-          label="Receber código"
-          onPress={() => void enviarCodigo()}
+          label="Entrar"
+          onPress={() => void acessar()}
           loading={carregando}
           disabled={carregando}
-          icon="mail-outline"
+          icon="log-in-outline"
           size="lg"
         />
       </Card>
-
-      <View style={styles.criarConta}>
-        <AppText variant="body" color={colors.textMuted}>
-          Ainda não tem conta?
-        </AppText>
-        <Button
-          label="Criar conta"
-          onPress={() => router.push('/escolher-tipo')}
-          variant="outline"
-          fullWidth={false}
-          icon="person-add-outline"
-        />
-      </View>
 
       {modoDemo ? (
         <>
           <Notice
             tone="info"
             title="Contas de demonstração"
-            message="Toque em uma conta para preencher o e-mail. O código demo é 000000."
+            message="Toque em uma conta para preencher o e-mail."
             style={styles.aviso}
           />
           <View style={styles.demoLinha}>
@@ -171,16 +147,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   titulo: { color: colors.primaryDark },
-  secao: { marginBottom: spacing.sm },
-  descricao: { marginBottom: spacing.lg },
-  criarConta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-    flexWrap: 'wrap',
-    marginTop: spacing.xl,
-  },
+  secao: { marginBottom: spacing.xs },
+  ajuda: { marginBottom: spacing.lg },
   aviso: { marginTop: spacing.xl, marginBottom: spacing.sm },
   demoLinha: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   demo: {

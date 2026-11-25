@@ -1,0 +1,25 @@
+import { rotaInicial } from './routes';
+import type { RotaInicial } from './routes';
+import type { PerfilUsuario } from './types';
+
+interface DependenciasVerificacao {
+  verificarCodigo: (email: string, codigo: string) => Promise<unknown>;
+  meuPerfil: () => Promise<PerfilUsuario>;
+  recarregarPerfil: () => Promise<void>;
+  navegar: (rota: RotaInicial | '/') => void;
+}
+
+export async function concluirVerificacao(
+  email: string,
+  codigo: string,
+  deps: DependenciasVerificacao,
+): Promise<void> {
+  await deps.verificarCodigo(email, codigo);
+  try {
+    const perfil = await deps.meuPerfil();
+    await deps.recarregarPerfil();
+    deps.navegar(rotaInicial(perfil.usuario?.tipo ?? null, false));
+  } catch {
+    deps.navegar('/');
+  }
+}
