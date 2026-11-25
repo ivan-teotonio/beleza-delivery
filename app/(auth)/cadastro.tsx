@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../src/components/Screen';
 import { AppText } from '../../src/components/AppText';
@@ -8,28 +8,23 @@ import { TextField } from '../../src/components/TextField';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
 import { FormError } from '../../src/components/ErrorState';
-import { ErroCooldownCodigo, solicitarCodigoAcesso } from '../../src/lib/api';
+import { atualizarDadosCliente } from '../../src/lib/api';
 import { mensagemErro } from '../../src/lib/errors';
-import { colors, radius, spacing } from '../../src/theme';
-
-type TipoCadastro = 'cliente' | 'profissional';
+import { formatPhone, onlyDigits } from '../../src/lib/format';
+import { useSession } from '../../src/providers/SessionProvider';
+import { useToast } from '../../src/providers/ToastProvider';
+import { colors, spacing } from '../../src/theme';
 
 export default function Cadastro() {
-  const params = useLocalSearchParams<{ tipo?: string }>();
-  const tipoInicial: TipoCadastro = params.tipo === 'profissional' ? 'profissional' : 'cliente';
-  const [tipo, setTipo] = useState<TipoCadastro>(tipoInicial);
   const [nome, setNome] = useState('');
-  const [email, setEmail] = useState('');
+  const [telefone, setTelefone] = useState('');
   const [aceite, setAceite] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
-  const emailRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const { tipo, recarregarPerfil } = useSession();
+  const { showToast } = useToast();
 
-  const ehProfissional = tipo === 'profissional';
-  const titulo = useMemo(
-    () => (ehProfissional ? 'Criar conta profissional' : 'Criar conta de cliente'),
-    [ehProfissional],
-  );
+  if (tipo !== 'cliente') return <Redirect href="/inicio" />;
 
   async function enviar() {
     setErro(null);
@@ -38,8 +33,8 @@ export default function Cadastro() {
       setErro('Informe seu nome completo.');
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
-      setErro('Informe um e-mail válido.');
+    if (onlyDigits(telefone).length < 10) {
+      setErro('Informe um telefone com DDD.');
       return;
     }
     if (!aceite) {
@@ -49,26 +44,12 @@ export default function Cadastro() {
 
     setCarregando(true);
     try {
-      const resultado = await solicitarCodigoAcesso({
-        nome: nome.trim(),
-        email: email.trim(),
-        tipo,
-      });
-      const parametros = new URLSearchParams({
-        email: email.trim().toLowerCase(),
-        nome: nome.trim(),
-        tipo,
-        origem: 'cadastro',
-        reenviar_em: String(resultado.reenviar_em ?? 60),
-      });
-      if (resultado.codigo_demo) parametros.set('demo', resultado.codigo_demo);
-      router.push(`/codigo-acesso?${parametros.toString()}`);
+      await atualizarDadosCliente(nome.trim(), onlyDigits(telefone));
+      await recarregarPerfil();
+      showToast('Perfil concluído!');
+      router.replace('/inicio');
     } catch (falha) {
-      if (falha instanceof ErroCooldownCodigo) {
-        setErro(`Aguarde ${falha.reenviarEm} s para receber outro código.`);
-      } else {
-        setErro(mensagemErro(falha));
-      }
+      setErro(mensagemErro(falha));
     } finally {
       setCarregando(false);
     }
@@ -77,7 +58,7 @@ export default function Cadastro() {
   return (
     <Screen keyboard contentContainerStyle={styles.conteudo}>
       <Pressable
-        onPress={() => router.back()}
+        onPress={() => router.replace('/escolher-tipo')}
         accessibilityRole="button"
         accessibilityLabel="Voltar"
         style={styles.voltar}
@@ -85,35 +66,10 @@ export default function Cadastro() {
         <Ionicons name="arrow-back" size={24} color={colors.primary} />
       </Pressable>
 
-      <AppText variant="display">{titulo}</AppText>
+      <AppText variant="display">Completar perfil</AppText>
       <AppText variant="body" color={colors.textMuted} style={styles.subtitulo}>
-        É só informar nome e e-mail. Enviaremos um código para você entrar — sem senha. Depois você completa seu perfil.
+        Falta pouco: informe seu nome e telefone. Você poderá cadastrar seu endereço depois.
       </AppText>
-
-      <View style={styles.tipos} accessibilityRole="tablist">
-        {(['cliente', 'profissional'] as const).map((valor) => {
-          const ativo = tipo === valor;
-          return (
-            <Pressable
-              key={valor}
-              onPress={() => setTipo(valor)}
-              accessibilityRole="tab"
-              accessibilityLabel={valor === 'cliente' ? 'Conta de cliente' : 'Conta de profissional'}
-              accessibilityState={{ selected: ativo }}
-              style={[styles.tipo, ativo && styles.tipoAtivo]}
-            >
-              <Ionicons
-                name={valor === 'cliente' ? 'person-outline' : 'cut-outline'}
-                size={18}
-                color={ativo ? colors.textOnPrimary : colors.primary}
-              />
-              <AppText variant="label" color={ativo ? colors.textOnPrimary : colors.primary}>
-                {valor === 'cliente' ? 'Cliente' : 'Profissional'}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
 
       <Card>
         <FormError mensagem={erro} />
@@ -127,23 +83,18 @@ export default function Cadastro() {
           autoCapitalize="words"
           autoComplete="name"
           leftIcon="person-outline"
-          returnKeyType="next"
-          onSubmitEditing={() => emailRef.current?.focus()}
           editable={!carregando}
         />
         <TextField
-          ref={emailRef}
-          label="E-mail"
+          label="Telefone com DDD"
           required
-          value={email}
-          onChangeText={setEmail}
-          placeholder="voce@email.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          leftIcon="mail-outline"
-          returnKeyType="send"
+          value={telefone}
+          onChangeText={(texto) => setTelefone(formatPhone(texto))}
+          placeholder="(11) 99999-9999"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          leftIcon="call-outline"
+          returnKeyType="done"
           onSubmitEditing={() => void enviar()}
           editable={!carregando}
         />
@@ -167,7 +118,7 @@ export default function Cadastro() {
         </Pressable>
 
         <Button
-          label="Enviar código de acesso"
+          label="Concluir perfil"
           onPress={() => void enviar()}
           loading={carregando}
           disabled={carregando}
@@ -176,20 +127,6 @@ export default function Cadastro() {
           style={styles.botao}
         />
       </Card>
-
-      <Pressable
-        onPress={() => router.replace('/entrar')}
-        accessibilityRole="button"
-        accessibilityLabel="Já tenho conta"
-        style={styles.link}
-      >
-        <AppText variant="body" color={colors.textMuted}>
-          Já tem conta?{' '}
-          <AppText variant="bodyStrong" color={colors.primary}>
-            Receber um código
-          </AppText>
-        </AppText>
-      </Pressable>
     </Screen>
   );
 }
@@ -197,28 +134,14 @@ export default function Cadastro() {
 const styles = StyleSheet.create({
   conteudo: { paddingTop: spacing.lg, paddingBottom: spacing.xxl },
   voltar: { width: 48, height: 48, justifyContent: 'center', marginBottom: spacing.sm },
-  subtitulo: { marginTop: spacing.sm },
-  tipos: {
+  subtitulo: { marginTop: spacing.sm, marginBottom: spacing.lg },
+  aceite: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: spacing.sm,
-    marginTop: spacing.lg,
+    minHeight: 48,
     marginBottom: spacing.lg,
   },
-  tipo: {
-    flex: 1,
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  tipoAtivo: { backgroundColor: colors.primary, borderColor: colors.primary },
-  aceite: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginBottom: spacing.lg },
   aceiteTexto: { flex: 1 },
   botao: { marginTop: spacing.sm },
-  link: { alignSelf: 'center', marginTop: spacing.xl, minHeight: 48, justifyContent: 'center' },
 });

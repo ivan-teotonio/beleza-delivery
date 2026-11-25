@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../src/components/Screen';
 import { AppText } from '../../src/components/AppText';
 import { Card } from '../../src/components/Card';
-import { Button } from '../../src/components/Button';
+import { FormError } from '../../src/components/ErrorState';
 import { Notice } from '../../src/components/Notice';
+import { definirTipoConta } from '../../src/lib/api';
+import { mensagemErro } from '../../src/lib/errors';
+import { useSession } from '../../src/providers/SessionProvider';
 import { colors, radius, spacing } from '../../src/theme';
 
 const TIPOS = [
@@ -22,9 +25,30 @@ const TIPOS = [
     descricao: 'Quero oferecer meus serviços a domicílio, definir minha agenda, portfólio e faixas de deslocamento.',
     icone: 'cut-outline' as const,
   },
-];
+] as const;
+
+type TipoEscolhido = (typeof TIPOS)[number]['tipo'];
 
 export default function EscolherTipo() {
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const { recarregarPerfil } = useSession();
+
+  async function escolher(tipo: TipoEscolhido) {
+    if (carregando) return;
+    setErro(null);
+    setCarregando(true);
+    try {
+      await definirTipoConta(tipo);
+      await recarregarPerfil();
+      router.replace(tipo === 'cliente' ? '/cadastro?etapa=perfil' : '/onboarding-profissional');
+    } catch (falha) {
+      setErro(mensagemErro(falha));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
   return (
     <Screen contentContainerStyle={styles.conteudo}>
       <Pressable
@@ -41,14 +65,16 @@ export default function EscolherTipo() {
         Escolha o tipo de conta. Você poderá completar seu perfil depois.
       </AppText>
 
+      <FormError mensagem={erro} />
+
       <View style={styles.cards}>
         {TIPOS.map((item) => (
           <Card
             key={item.tipo}
-            onPress={() => router.push(`/cadastro?tipo=${item.tipo}`)}
+            onPress={carregando ? undefined : () => void escolher(item.tipo)}
             accessibilityLabel={item.titulo}
-            accessibilityHint={item.descricao}
-            style={styles.card}
+            accessibilityHint={carregando ? 'Aguarde enquanto salvamos sua escolha.' : item.descricao}
+            style={[styles.card, carregando && styles.cardDesabilitado]}
           >
             <View style={styles.icone}>
               <Ionicons name={item.icone} size={28} color={colors.primary} />
@@ -69,13 +95,6 @@ export default function EscolherTipo() {
         message="Profissionais passam por aprovação administrativa antes de aparecer na busca. Você receberá uma notificação quando tudo estiver pronto."
         style={styles.aviso}
       />
-
-      <Button
-        label="Já tenho conta"
-        onPress={() => router.replace('/entrar')}
-        variant="outline"
-        icon="log-in-outline"
-      />
     </Screen>
   );
 }
@@ -86,6 +105,7 @@ const styles = StyleSheet.create({
   subtitulo: { marginTop: spacing.sm },
   cards: { gap: spacing.md, marginTop: spacing.xl },
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  cardDesabilitado: { opacity: 0.55 },
   icone: {
     width: 52,
     height: 52,
