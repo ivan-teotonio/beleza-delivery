@@ -1,4 +1,4 @@
-export type TipoConta = 'cliente' | 'profissional' | 'admin';
+export type TipoConta = 'cliente' | 'profissional' | 'admin' | 'incompleto';
 
 export type StatusAgendamento =
   | 'pendente'

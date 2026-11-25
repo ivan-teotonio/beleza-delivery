@@ -8,10 +8,12 @@ export type RotaInicial =
   | '/servicos'
   | '/aprovacoes'
   | '/auditoria'
-  | '/perfil';
+  | '/perfil'
+  | '/escolher-tipo';
 
 /** Rota inicial de cada perfil após login/abertura do app. */
 export function rotaInicial(tipo: TipoConta | null, precisaOnboarding: boolean): RotaInicial {
+  if (tipo === 'incompleto') return '/escolher-tipo';
   if (tipo === 'admin') return '/aprovacoes';
   if (tipo === 'profissional') return '/solicitacoes';
   return '/inicio';
