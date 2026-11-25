@@ -265,6 +265,8 @@ Fluxo: 1) dados pessoais (nome, CPF, telefone, endereço de referência); 2) fot
 
 **CU 1.7 — Aprovar/Reprovar Cadastro de Profissional** · *Ator:* Administrador · *Pré:* cadastro `pendente`. 1) lista pendentes (consulta protegida por RLS); 2) analisa dados e documento (URL assinada); 3) aprova ou reprova; 4) RPC `aprovar_profissional` atualiza status em transação, registra auditoria no Supabase e envia push.
 
+**CU 1.8 — Editar Perfil (cliente e profissional)** · *Ator:* usuário autenticado. 1) abre `/editar-perfil`; 2) edita nome, telefone e foto de perfil (bucket público); 3) endereço é alterado em CU 1.6 e distância máxima/faixas em CU 2.5; 4) salva com PostgREST/RLS (RPC quando a regra for crítica) e registra auditoria (RNF09). Sem senha em nenhuma etapa.
+
 ### 8.2 Serviços e Disponibilidade (Profissional)
 **CU 2.1 — Cadastrar/Editar Serviço** · 1) seção "Meus Serviços"; 2) adiciona/edita com tipo, preço e duração; 3) salva (PostgREST + RLS).
 **CU 2.2 — Cadastrar Disponibilidade (Agenda)** · 1) seção "Minha Agenda"; 2) seleciona dias e horários; 3) salva.
@@ -428,9 +430,9 @@ erDiagram
 
 | RF | RN | CU | Teste mínimo |
 |----|----|----|--------------|
-| RF01–RF02 | RN23 | 1.1, 1.2 | cadastro completo/incompleto; trigger cria perfil |
+| RF01–RF02 | RN23 | 1.1, 1.2, **1.5** | cadastro completo/incompleto; trigger cria perfil; tipo definido por RPC |
 | RF03 | RN04, RN05, RN23 | 1.3, **2.5** | CPF duplicado; sem faixa ⇒ não publicado |
-| RF04 | — | 1.5 | editar dist. máxima e tarifas + log |
+| RF04 | — | 1.8 | editar nome/telefone/foto; distância e tarifas em 2.5; endereço em 1.6; log |
 | RF05 | — | 2.1 | serviço com duração/preço inválidos |
 | RF06 | RN01 | 2.2 | horário livre obrigatório |
 | RF07–RF08 | RN07 | 3.3 | horário ocupado não aparece |
@@ -503,4 +505,4 @@ erDiagram
 | **1.4** | **2026-11-08** | **Backend consolidado no Supabase:** PostgreSQL, Auth, Storage, Realtime e Edge Functions substituem Neon + API Express/Render e Cloudinary; RPC transacional para escritas críticas; RLS obrigatória (RN23); `pg_cron` para expiração; PostGIS para distância; sincronização e chat com Realtime. | RF02, RF03, RF11, RF14, RF15, RF19, RF28, RF31, RF32; RNF01–RNF15; RN13, RN17–RN23; CU 1.2–1.4, 1.7, 2.3, 3.1, 3.4–3.7, 4.1; §1.3, §2.2, §2.4, §6.2, §7, §9, §10, §11, §12 |
 | **1.5** | **2026-11-19** | **Autenticação sem senha no `main`:** cadastro reduzido a nome + e-mail e login por `codigo_acesso` com validade de 1 ano, uso único, hash SHA-256, limite de tentativas e rate limit; tabela `codigo_acesso` com RLS deny-all. **Mecanismo posteriormente removido na v2.1.** | RF02, RF03, RF33, RF34; RNF01; RN24; CU 1.1–1.4, 1.8; §1.3, §2.4, §9.1–9.4, §10, §11, §12 |
 | **2.0** | **2026-11-24** | **Autenticação migrada para OTP de e-mail:** código OTP de 6 dígitos, válido por 4800 s (80 min), sem senha no app; cadastro em etapas (e-mail → código → tipo → dados complementares). RF02, RF03 e RNF01 reescritos; CUs 1.2, 1.4 e 1.5 atualizados; critérios de aceite para código expirado, reutilizado e conta `incompleto`; **C04 aprovada** pelo responsável. | RF02, RF03, RNF01; CUs 1.2, 1.4, 1.5; C04 |
-| **2.1** | **2026-11-24** | **Versão única do rework sobre `origin/main`:** o mecanismo de `codigo_acesso` de 1 ano (tabela, Edge Functions, códigos emitidos e atalho demo) foi **removido**; OTP nativo de 6 dígitos/4800 s é a única autenticação. Sessões JWT/refresh já emitidas **não são revogadas** (decisão do responsável); novos logins usam OTP nativo. Documentação reconciliada com o histórico do `main`. | RF02, RF03, RNF01; CUs 1.1, 1.2, 1.4, 1.5; C04; T713–T722 |
+| **2.1** | **2026-11-24** | **Versão única do rework sobre `origin/main`:** o mecanismo de `codigo_acesso` de 1 ano (tabela, Edge Functions, códigos emitidos e atalho demo) foi **removido**; OTP nativo de 6 dígitos/4800 s é a única autenticação. Sessões JWT/refresh já emitidas **não são revogadas** (decisão do responsável); novos logins usam OTP nativo. Documentação reconciliada com o histórico do `main`. Correção de rastreabilidade: CU 1.8 (Editar Perfil) restabelecido para RF04; CU 1.5 ligado a RF01/RF02. | RF02, RF03, RF04, RNF01; CUs 1.1, 1.2, 1.4, 1.5, 1.8; C04; T713–T722 |

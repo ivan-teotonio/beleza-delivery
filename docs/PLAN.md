@@ -18,13 +18,13 @@
 | A3 | API | **API do Supabase**: PostgREST (CRUD), RPC (PL/pgSQL), Storage, Realtime e Edge Functions; **sem API Express** | Marco M0 |
 | A4 | Schema remoto | **SQL migrations via Supabase CLI** em `supabase/migrations`; tipos TypeScript gerados com `supabase gen types typescript`; sem ORM remoto | Marco M0 |
 | A5 | Cache local | **`expo-sqlite` + `drizzle-orm/expo-sqlite`**; schema/migrações com `drizzle-kit` | Marco M0 |
-| A6 | Validação/contratos | **Zod** compartilhado em `packages/shared`; tipos gerados do banco; contratos de RPC/Edge Functions | Marco M0 |
+| A6 | Validação/contratos | **Zod** compartilhado em `src/lib`; tipos gerados do banco; contratos de RPC/Edge Functions | Marco M0 |
 | A7 | Autenticação | **Supabase Auth**: OTP de e-mail (código de 6 dígitos, JWT access + refresh, sem senha no app, sessão em `expo-secure-store`) | Marco M1 |
 | A8 | Geolocalização | `expo-location` + **PostGIS no Supabase** (`ST_Distance`/`ST_DWithin`); prévia no app com módulo compartilhado | Marco M3 |
 | A9 | Notificações | **Expo Push** + **Edge Function** disparada por Database Webhook; fallback local | Marco M5 |
 | A10 | Arquivos | **Supabase Storage**: bucket público `portfolio` (fotos) e bucket privado `documentos` (URL assinada) | Marco M2 |
 | A11 | Navegação/estado | **Expo Router** + React Context/hooks + `supabase-js`; sem lib global pesada | Marco M0 |
-| A12 | Testes | **Vitest** (shared/app), **Jest + jest-expo + RNTL**, **Maestro**, **k6** (PostgREST/RPC), **better-sqlite3**, **pgTAP** (RLS/RPC) e **Supabase local** | Marco M0 |
+| A12 | Testes | **Vitest** (`src/lib` e `app`), **Jest + jest-expo + RNTL**, **Maestro**, **k6** (PostgREST/RPC), **better-sqlite3**, **pgTAP** (RLS/RPC) e **Supabase local** | Marco M0 |
 | A13 | Deploy | **Supabase** (DB/Auth/Storage/Functions) + **EAS** (Android); CI GitHub Actions | Marco M0 |
 
 > Se A2–A4 mudarem, a SPEC funcional continua válida; muda a infraestrutura. **Entretanto, C13–C15 tornam Supabase + API Supabase + SQLite-cache restrições atuais.**
@@ -76,14 +76,14 @@ flowchart LR
 - **Telas** só renderizam/capturam entrada. **Zero regra de negócio, zero SQL e zero acesso direto ao Postgres.**
 - **RPC/PL/pgSQL** concentram precificação, transições de estado, validação de agenda, expiração e auditoria. **Edge Functions** cuidam de push e integrações externas.
 - **RLS** é a autorização padrão: o app usa `anon`/publishable key + JWT; `service_role` só em Edge Functions/rotinas administrativas.
-- **Cálculo de distância e seleção de faixa** existem em módulo puro compartilhado (`packages/shared/deslocamento`) para prévia, mas a **decisão final é da RPC** no Supabase.
+- **Cálculo de distância e seleção de faixa** existem em módulo puro compartilhado (`src/lib/deslocamento`) para prévia, mas a **decisão final é da RPC** no Supabase.
 - **Transações no Supabase** obrigatórias para: reservar agenda + criar agendamento; aceitar/recusar; expirar; cancelar; salvar faixas + auditoria; aprovar/reprovar profissional.
 - **App nunca confirma escrita crítica localmente**. Estado otimista é transitório e revertido em erro.
 - **Migrações** (`supabase migration` + `supabase db push`) são versionadas, revisadas e aplicadas antes do deploy.
 - **RLS testada** por perfil (`anon`, `authenticated`, admin) em toda tabela exposta.
 
 **Contratos base (DoD):**
-- `packages/shared`: schemas Zod de payloads de RPC, tipos de domínio, cálculo de deslocamento, formatação de dinheiro/data.
+- `src/lib`: schemas Zod de payloads de RPC, tipos de domínio, cálculo de deslocamento, formatação de dinheiro/data.
 - **RPC:** recebe payload validado, aplica regra, grava em transação e retorna erro tipado (mensagem em português, sem stack/SQL cru).
 - **PostgREST:** leituras e CRUDs simples protegidos por RLS; nenhuma tabela crítica aceita `INSERT/UPDATE` direto do cliente.
 - **App:** `SupabaseClient` centraliza sessão, refresh, timeout, retry idempotente e mapeamento de erros.
@@ -650,8 +650,8 @@ Regras locais: `foreign_keys = ON`, `journal_mode = WAL`, dinheiro em centavos, 
 ## 5. Migrações, Backup e Persistência
 
 - **Supabase (schema):** `supabase migration new <nome>`; revisar SQL de schema + RLS + RPC no PR; aplicar com `supabase db push` (local: `supabase start` já aplica). Nunca alterar schema manualmente no Dashboard em produção.
-- **Tipos:** `supabase gen types typescript --local > packages/shared/src/database.types.ts` (ou `--project-id` para o remoto).
-- **SQLite:** migrations geradas por `drizzle-kit` em `apps/mobile/src/db/migrations`, aplicadas no boot com controle de versão e transação; falha = rollback + tela de erro amigável.
+- **Tipos:** `supabase gen types typescript --local > src/lib/database.types.ts` (ou `--project-id` para o remoto).
+- **SQLite:** migrations geradas por `drizzle-kit` em `src/db/migrations`, aplicadas no boot com controle de versão e transação; falha = rollback + tela de erro amigável.
 - **Seed:** `supabase/seed.sql` idempotente (admin promovido por SQL, profissionais aprovados com faixas, serviços e agenda demo) para desenvolvimento/demo. Não há senha, código fixo `000000` nem metadata de cliente promovendo admin; a validação local do OTP usa o Inbucket.
 - **Backup remoto (RNF06):** PITR/branches do Supabase; teste de restore trimestral documentado.
 - **Backup local (contingência):** exportar `.db` consistente (`VACUUM INTO`) via `expo-sharing`; importar via `expo-document-picker` com validação de versão.
@@ -665,7 +665,7 @@ Regras locais: `foreign_keys = ON`, `journal_mode = WAL`, dinheiro em centavos, 
 
 | Marco | Nome | Entregáveis | RFs cobertos |
 |-------|------|-------------|--------------|
-| **M0** | Fundação | Monorepo, Expo + Router, projeto Supabase + CLI + stack local, migrations com RLS/RPC iniciais, `packages/shared`, CI, deploy Supabase/EAS | — |
+| **M0** | Fundação | Repositório plano (`app/`, `src/`, `supabase/`, `docs/`), Expo + Router, projeto Supabase + CLI + stack local, migrations com RLS/RPC iniciais, `src/lib`, CI, deploy Supabase/EAS | — |
 | **M1** | Conta, Perfil e Admin | Supabase Auth com OTP (e-mail → código → tipo → perfil), trigger de perfil com `incompleto`, perfis em etapas, endereço único, configuração de deslocamento, upload de documentos (Storage), aprovação admin | RF01–RF04, RF21, RF22, **RF26, RF27** |
 | **M2** | Serviços, Agenda e Portfólio | CRUD de serviços/agenda via PostgREST + RLS, disponibilidade, portfólio no Storage | RF05, RF06, RF19 |
 | **M3** | Busca e Disponibilidade | PostGIS (`buscar_profissionais`), filtro por distância máxima, ordenação, filtros, calendário | RF07–RF10, **RF30** |
@@ -680,7 +680,7 @@ Regras locais: `foreign_keys = ON`, `journal_mode = WAL`, dinheiro em centavos, 
 
 | Nível | Ferramenta | Alvo | Exemplos obrigatórios (SPEC) |
 |-------|-----------|------|------------------------------|
-| Unitário (shared/app) | **Vitest** | `deslocamento`, regras de validação | Tabela SPEC §6.3 (3,2; 7,4; 18; 25 km); fronteira 10,0 km; sem faixas; máx. < faixa |
+| Unitário (`src/lib`/`app`) | **Vitest** | `deslocamento`, regras de validação | Tabela SPEC §6.3 (3,2; 7,4; 18; 25 km); fronteira 10,0 km; sem faixas; máx. < faixa |
 | Autenticação OTP | **Vitest** (helpers/API) + **pgTAP** (migração/RLS) | envio/verificação de código OTP, perfil incompleto | Código OTP válido/expirado/reutilizado; reenvio 60 s; RPC `definir_tipo_conta`; CHECK/trigger de `incompleto` |
 | Contrato | Vitest + Zod | payloads de RPC/outbox | request/response válidos e inválidos; erros tipados |
 | Banco/RLS | **pgTAP** + Supabase local | políticas, RPCs, constraints, triggers | anon não lê dados privados; cliente não vê agendamento alheio; endereço só pós-aceite; admin aprova |
@@ -693,7 +693,7 @@ Regras locais: `foreign_keys = ON`, `journal_mode = WAL`, dinheiro em centavos, 
 | Backup/Restore | Script de integração | Supabase + SQLite | restore de branch/PITR; exportar → restaurar `.db` |
 | Migração | Teste de upgrade | Supabase migrations e SQLite | v1 → vN preserva dados; falha faz rollback |
 
-**Gates de release:** CI verde (`expo-doctor`, `tsc --noEmit`, ESLint, Vitest, Jest, pgTAP) + DoD da Constituição §4 + regressão de precificação + teste de concorrência/idempotência + restore validado.
+**Gates de release:** CI com `tsc --noEmit`, ESLint, Vitest, Jest e `expo export --platform android` verdes; `expo-doctor`/`npm run doctor` falham por patches Expo preexistentes em `package.json` não alterado (falha registrada em `docs/TASK.md`, não corrigida neste rework); `supabase db test` (pgTAP) e o checklist E2E local/no dispositivo permanecem pendentes e devem ser concluídos antes da liberação; DoD da Constituição §4 + regressão de precificação + teste de concorrência/idempotência + restore validado.
 
 ## 8. Riscos e Mitigações
 
@@ -718,7 +718,7 @@ Regras locais: `foreign_keys = ON`, `journal_mode = WAL`, dinheiro em centavos, 
 
 ## 9. Entrega Contínua
 
-- `main` protegida: PR + CI verde + DoD + task atualizada.
+- `main` protegida: PR + checks automatizados registrados (`tsc`, lint, Vitest, Jest, `expo export --platform android`; `expo-doctor` com falha preexistente documentada) + DoD + task atualizada; pgTAP/E2E pendentes conforme `docs/TASK.md`.
 - **Pipeline:** lint/typecheck/testes → `supabase db push` (projeto de teste/produção) → `supabase functions deploy push` → build mobile (EAS).
 - **Ambientes:** local (`supabase start`), preview (projeto/branch Supabase separado + EAS preview), produção (projeto Supabase + EAS production).
 - Versões: `v0.x` internas por marco; **`v1.0`** = M1–M6 completos; **`v1.5`** = SPEC v1.5 (`codigo_acesso` de 1 ano, removido); **`v2.1`** = SPEC v2.1 (OTP nativo de 6 dígitos/4800 s sobre `origin/main`); **`v2.1-hardened`** = M7.
@@ -740,4 +740,4 @@ Tudo listado em `SPEC.md` §11 (denúncias, salões, iOS, auto-aceite, pagamento
 | 3.0 | 2026-10-29 | Arquitetura híbrida (Neon + API Express + SQLite/outbox). |
 | 4.0 | 2026-11-08 | **Supabase-first:** PostgREST/RPC/Storage/Realtime/Edge Functions, RLS, `pg_cron` e PostGIS. |
 | 5.0 | 2026-11-19 | **Autenticação sem senha:** A7 e A14 (e-mail transacional), diagrama, contrato da API, tabela `codigo_acesso` (RLS deny-all), Edge Functions `solicitar-codigo-acesso`/`validar-codigo-acesso`, sessão de 1 ano, testes, riscos e marcos atualizados. |
-| 5.1 | 2026-11-24 | **Rework do OTP nativo sobre `origin/main`:** contrato Auth com `signInWithOtp`/`verifyOtp`, config `otp_expiry = 4800`/`otp_length = 6`/`max_frequency = "1m"`, RPC `definir_tipo_conta`, migração de remoção de `codigo_acesso` e runbook. O mecanismo de 1 ano foi removido; sessões já emitidas **não são revogadas**. Estrutura plana preservada; sem push, deploy, escrita remota ou mudança de dependências. |
+| 5.1 | 2026-11-24 | **Rework do OTP nativo sobre `origin/main`:** contrato Auth com `signInWithOtp`/`verifyOtp`, config `otp_expiry = 4800`/`otp_length = 6`/`max_frequency = "1m"`, RPC `definir_tipo_conta`, migração de remoção de `codigo_acesso` e runbook. O mecanismo de 1 ano foi removido; sessões já emitidas **não são revogadas**. Estrutura plana preservada; sem push, deploy, escrita remota ou mudança de dependências. Correções de revisão: caminhos executáveis em `src/lib`, `app/` e `src/db/migrations`; M0 em repositório plano; gates reescritos com `doctor` falho registrado e pgTAP/E2E pendentes. |
