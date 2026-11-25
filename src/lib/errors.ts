@@ -10,6 +10,8 @@ type ErroComMensagem = {
 const REDE =
   /network request failed|failed to fetch|fetch failed|timeout|timed out|internet|conex[aã]o|networkerror/i;
 
+const LIMITE_TENTATIVAS = 'Muitas tentativas em pouco tempo. Aguarde e tente novamente.';
+
 export class AppError extends Error {
   codigo?: string;
   detalhe?: string;
@@ -30,11 +32,13 @@ export function mensagemErro(erro: unknown): string {
     if (REDE.test(erro.message)) {
       return 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
     }
+    if ((erro as ErroComMensagem).status === 429) return LIMITE_TENTATIVAS;
     return traduzir(erro.message);
   }
 
   if (typeof erro === 'object') {
     const e = erro as ErroComMensagem;
+    if (e.status === 429) return LIMITE_TENTATIVAS;
     const texto =
       (typeof e.message === 'string' && e.message) ||
       (typeof e.error_description === 'string' && e.error_description) ||
@@ -50,14 +54,17 @@ function traduzir(texto: string): string {
   if (REDE.test(t)) {
     return 'Sem conexão com o servidor. Verifique sua internet e tente novamente.';
   }
-  if (/invalid login credentials/i.test(t)) return 'E-mail ou senha incorretos.';
+  if (/invalid login credentials/i.test(t)) return 'Não foi possível entrar. Solicite um novo código.';
   if (/email not confirmed/i.test(t)) return 'Confirme seu e-mail antes de entrar.';
   if (/user already registered|already been registered/i.test(t)) {
     return 'Já existe uma conta com este e-mail.';
   }
-  if (/password should be at least/i.test(t)) return 'A senha é muito curta. Use pelo menos 6 caracteres.';
-  if (/rate limit|too many requests/i.test(t)) {
-    return 'Muitas tentativas em pouco tempo. Aguarde e tente novamente.';
+  if (/rate limit|too many requests|only request this after/i.test(t)) return LIMITE_TENTATIVAS;
+  if (/otp.*expired|expired.*otp|token.*expired|otp_expired/i.test(t)) {
+    return 'O código expirou. Solicite um novo código.';
+  }
+  if (/invalid.*otp|otp.*invalid|invalid token/i.test(t)) {
+    return 'Código incorreto. Confira os 6 dígitos e tente novamente.';
   }
   if (/duplicate key|unique constraint/i.test(t) && /cpf/i.test(t)) {
     return 'Este CPF já está cadastrado.';
