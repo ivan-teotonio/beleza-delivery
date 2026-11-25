@@ -1,0 +1,19 @@
+project_id = "beleza-delivery"
+
+[auth]
+enable_signup = true
+
+[auth.email]
+otp_expiry = 4800
+otp_length = 6
+max_frequency = "1m"
+enable_confirmations = false
+enable_signup = true
+
+[auth.email.template.magic_link]
+subject = "Seu código de acesso"
+content_path = "./supabase/templates/codigo-otp.html"
+
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail"
+content_path = "./supabase/templates/codigo-otp.html"
