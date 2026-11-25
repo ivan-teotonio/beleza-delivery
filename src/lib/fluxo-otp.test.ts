@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { concluirVerificacao } from './fluxo-otp';
+import { concluirVerificacao, validarParametrosConfirmacao } from './fluxo-otp';
 import type { PerfilUsuario } from './types';
 
 const perfilCliente: PerfilUsuario = {
@@ -73,5 +73,30 @@ describe('concluirVerificacao', () => {
     });
 
     expect(destinos).toEqual(['/inicio']);
+  });
+});
+
+describe('validarParametrosConfirmacao', () => {
+  it('rejeita enviadoEm ausente', () => {
+    expect(validarParametrosConfirmacao('cliente@example.com', undefined)).toBeNull();
+  });
+
+  it('rejeita enviadoEm nao numerico', () => {
+    expect(validarParametrosConfirmacao('cliente@example.com', 'abc')).toBeNull();
+  });
+
+  it('rejeita enviadoEm zerado', () => {
+    expect(validarParametrosConfirmacao('cliente@example.com', '0')).toBeNull();
+  });
+
+  it('rejeita email malformado', () => {
+    expect(validarParametrosConfirmacao('sem-arroba', '1764567890123')).toBeNull();
+  });
+
+  it('aceita parametros validos preservando e-mail e timestamp', () => {
+    expect(validarParametrosConfirmacao('Cliente@Example.com', '1764567890123')).toEqual({
+      email: 'Cliente@Example.com',
+      enviadoEmMs: 1764567890123,
+    });
   });
 });

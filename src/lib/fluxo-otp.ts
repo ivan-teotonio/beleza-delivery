@@ -2,6 +2,23 @@ import { rotaInicial } from './routes';
 import type { RotaInicial } from './routes';
 import type { PerfilUsuario } from './types';
 
+interface ParametrosConfirmacao {
+  email: string;
+  enviadoEmMs: number;
+}
+
+/** Parâmetros de deep link da tela de confirmação; null exige novo envio. */
+export function validarParametrosConfirmacao(
+  email: unknown,
+  enviadoEm: unknown,
+): ParametrosConfirmacao | null {
+  if (typeof email !== 'string' || !email.trim() || !email.includes('@')) return null;
+  if (typeof enviadoEm !== 'string' || !enviadoEm.trim()) return null;
+  const enviadoEmMs = Number(enviadoEm);
+  if (!Number.isFinite(enviadoEmMs) || enviadoEmMs <= 0) return null;
+  return { email, enviadoEmMs };
+}
+
 interface DependenciasVerificacao {
   verificarCodigo: (email: string, codigo: string) => Promise<unknown>;
   meuPerfil: () => Promise<PerfilUsuario>;

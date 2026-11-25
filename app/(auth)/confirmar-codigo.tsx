@@ -11,7 +11,7 @@ import { FormError } from '../../src/components/ErrorState';
 import { Notice } from '../../src/components/Notice';
 import { enviarCodigo, meuPerfil, verificarCodigo } from '../../src/lib/api';
 import { mensagemErro } from '../../src/lib/errors';
-import { concluirVerificacao } from '../../src/lib/fluxo-otp';
+import { concluirVerificacao, validarParametrosConfirmacao } from '../../src/lib/fluxo-otp';
 import {
   codigoValido,
   formatarContador,
@@ -24,17 +24,25 @@ import { colors, spacing } from '../../src/theme';
 
 export default function ConfirmarCodigo() {
   const { email, enviadoEm } = useLocalSearchParams<{ email: string; enviadoEm: string }>();
+  const parametros = validarParametrosConfirmacao(email, enviadoEm);
+  const parametrosInvalidos = parametros === null;
+  const emailConfirmacao = parametros?.email ?? '';
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
-  const [ultimoEnvioEm, setUltimoEnvioEm] = useState(Number(enviadoEm));
+  const [ultimoEnvioEm, setUltimoEnvioEm] = useState(parametros?.enviadoEmMs ?? Date.now());
   const [agora, setAgora] = useState(Date.now());
   const { recarregarPerfil } = useSession();
 
   useEffect(() => {
+    if (parametrosInvalidos) router.replace('/entrar');
+  }, [parametrosInvalidos]);
+
+  useEffect(() => {
+    if (parametrosInvalidos) return;
     const intervalo = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(intervalo);
-  }, []);
+  }, [parametrosInvalidos]);
 
   const contador = formatarContador(segundosRestantes(ultimoEnvioEm, agora));
 
@@ -43,7 +51,7 @@ export default function ConfirmarCodigo() {
     setErro(null);
     setCarregando(true);
     try {
-      await concluirVerificacao(email, codigo, {
+      await concluirVerificacao(emailConfirmacao, codigo, {
         verificarCodigo,
         meuPerfil,
         recarregarPerfil,
@@ -60,7 +68,7 @@ export default function ConfirmarCodigo() {
     setErro(null);
     setCarregando(true);
     try {
-      const { enviadoEmMs } = await enviarCodigo(email);
+      const { enviadoEmMs } = await enviarCodigo(emailConfirmacao);
       setUltimoEnvioEm(enviadoEmMs);
       setAgora(Date.now());
       setCodigo('');
@@ -69,6 +77,26 @@ export default function ConfirmarCodigo() {
     } finally {
       setCarregando(false);
     }
+  }
+
+  if (parametrosInvalidos) {
+    return (
+      <Screen contentContainerStyle={styles.conteudo}>
+        <Card>
+          <AppText variant="subtitle" center>
+            Confirmação indisponível
+          </AppText>
+          <AppText
+            variant="body"
+            color={colors.textMuted}
+            center
+            accessibilityLiveRegion="polite"
+          >
+            Não foi possível abrir a confirmação. Redirecionando para o início...
+          </AppText>
+        </Card>
+      </Screen>
+    );
   }
 
   return (
@@ -81,7 +109,7 @@ export default function ConfirmarCodigo() {
           Confirme seu e-mail
         </AppText>
         <AppText variant="body" color={colors.textMuted} center>
-          Digite o código de 6 dígitos que enviamos para {email}.
+          Digite o código de 6 dígitos que enviamos para {emailConfirmacao}.
         </AppText>
       </View>
 
