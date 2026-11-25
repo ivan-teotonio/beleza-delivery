@@ -9,6 +9,7 @@ export interface CardProps {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   padded?: boolean;
+  disabled?: boolean;
 }
 
 export function Card({
@@ -18,18 +19,24 @@ export function Card({
   accessibilityLabel,
   accessibilityHint,
   padded = true,
+  disabled = false,
 }: CardProps) {
   const base = [styles.card, padded && styles.padded, style];
 
-  if (!onPress) return <View style={base}>{children}</View>;
+  if (!onPress && !disabled) return <View style={base}>{children}</View>;
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={disabled ? undefined : onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      style={({ pressed }) => [base, pressed && styles.pressionado]}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        base,
+        disabled && styles.desabilitado,
+        !disabled && pressed && styles.pressionado,
+      ]}
     >
       {children}
     </Pressable>
@@ -45,4 +52,6 @@ const styles = StyleSheet.create({
   },
   padded: { padding: spacing.lg },
   pressionado: { opacity: 0.85, transform: [{ scale: 0.995 }] },
+  // Sem redução de opacidade: mantém o contraste AA do texto e do rótulo.
+  desabilitado: { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
 });

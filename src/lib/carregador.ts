@@ -1,6 +1,8 @@
 export interface CarregadorCoalescido<T> {
   carregar: () => Promise<void>;
   recarregar: () => Promise<void>;
+  /** Descarta o estado de coalescência; a promessa já iniciada não pode ser cancelada. */
+  reiniciar: () => void;
 }
 
 export function criarCarregadorCoalescido<T>(buscar: () => Promise<T>): CarregadorCoalescido<T> {
@@ -38,6 +40,10 @@ export function criarCarregadorCoalescido<T>(buscar: () => Promise<T>): Carregad
 
       recarregando = promessa;
       return promessa;
+    },
+    reiniciar: () => {
+      emAndamento = null;
+      recarregando = null;
     },
   };
 }

@@ -38,7 +38,7 @@ Permitir que o usuário localize profissionais de beleza próximos à sua resid�
 | **Sistema** | Ator secundário: calcula distância/valor, expira solicitações, notifica, bloqueia agenda. |
 
 ### 2.2 Dentro do escopo
-Cadastro (cliente/profissional/admin), perfil e endereço único, serviços, agenda do profissional, **configuração de deslocamento (faixas + distância máxima)**, busca por proximidade e filtros, calendário/disponibilidade, **solicitação com cálculo de deslocamento**, **aceite/recusa pelo profissional**, notificações remotas/locais, chat pós-solicitação, avaliação, histórico, relatório do profissional, portfólio, aprovação administrativa, **API Supabase (PostgREST + RPC + Edge Functions)**, **cache SQLite offline**, **sincronização por outbox**, **backup no Supabase e exportação local**.
+Cadastro de cliente e profissional no app (conta **admin** criada apenas por seed, sem cadastro administrativo pelo app), perfil e endereço único, serviços, agenda do profissional, **configuração de deslocamento (faixas + distância máxima)**, busca por proximidade e filtros, calendário/disponibilidade, **solicitação com cálculo de deslocamento**, **aceite/recusa pelo profissional**, notificações remotas/locais, chat pós-solicitação, avaliação, histórico, relatório do profissional, portfólio, aprovação administrativa, **API Supabase (PostgREST + RPC; as Edge Functions de autenticação do fluxo anterior foram removidas)**, **cache SQLite offline**, **sincronização por outbox**, **backup no Supabase e exportação local**.
 
 ### 2.3 Fora de escopo → ver seção 11.
 

@@ -2,7 +2,7 @@
 
 **Projeto:** beleza-delivery
 **Data:** 2026-11-24
-**Base:** `docs/SPEC.md` v2.0 · `docs/PLAN.md` v4.1 (contrato Auth) · `docs/CONSTITUTION.MD` v1.4 (C04)
+**Base:** `docs/SPEC.md` v2.1 · `docs/PLAN.md` v5.1 (contrato Auth) · `docs/CONSTITUTION.MD` v1.5 (C04)
 
 Este runbook é o checklist manual para o **projeto Supabase hospedado** antes de qualquer deploy. A configuração local versionada fica em `supabase/config.toml` e o template de e-mail em `supabase/templates/codigo-otp.html` (stack local com **Inbucket**, sem `auth.email.smtp.*`).
 

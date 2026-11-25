@@ -71,10 +71,11 @@ export default function EscolherTipo() {
         {TIPOS.map((item) => (
           <Card
             key={item.tipo}
-            onPress={carregando ? undefined : () => void escolher(item.tipo)}
+            onPress={() => void escolher(item.tipo)}
+            disabled={carregando}
             accessibilityLabel={item.titulo}
             accessibilityHint={carregando ? 'Aguarde enquanto salvamos sua escolha.' : item.descricao}
-            style={[styles.card, carregando && styles.cardDesabilitado]}
+            style={styles.card}
           >
             <View style={styles.icone}>
               <Ionicons name={item.icone} size={28} color={colors.primary} />
@@ -105,7 +106,6 @@ const styles = StyleSheet.create({
   subtitulo: { marginTop: spacing.sm },
   cards: { gap: spacing.md, marginTop: spacing.xl },
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  cardDesabilitado: { opacity: 0.55 },
   icone: {
     width: 52,
     height: 52,

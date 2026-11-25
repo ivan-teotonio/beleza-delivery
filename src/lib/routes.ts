@@ -19,10 +19,6 @@ export function rotaInicial(tipo: TipoConta | null, precisaOnboarding: boolean):
   return '/inicio';
 }
 
-export function rotaCadastro(tipo: 'cliente' | 'profissional') {
-  return `/cadastro?tipo=${tipo}` as const;
-}
-
 /** Link externo de mapa para o endereço confirmado (RF25). */
 export function linkMapa(lat: number | null | undefined, lng: number | null | undefined, rotulo?: string) {
   if (lat === null || lat === undefined || lng === null || lng === undefined) return null;

@@ -60,7 +60,7 @@ function traduzir(texto: string): string {
     return 'Já existe uma conta com este e-mail.';
   }
   if (/rate limit|too many requests|only request this after/i.test(t)) return LIMITE_TENTATIVAS;
-  if (/otp.*expired|expired.*otp|token.*expired|otp_expired/i.test(t)) {
+  if (/otp.*expired|expired.*otp|token.*expired|otp_expired|invalid or expired token/i.test(t)) {
     return 'O código expirou. Solicite um novo código.';
   }
   if (/invalid.*otp|otp.*invalid|invalid token/i.test(t)) {

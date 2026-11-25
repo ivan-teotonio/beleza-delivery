@@ -47,17 +47,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [perfilStale, setPerfilStale] = useState(false);
   const [erroPerfil, setErroPerfil] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
+  const geracaoRef = useRef(0);
 
   const buscarPerfil = useCallback(async () => {
+    const geracao = geracaoRef.current;
+    const atual = () => geracaoRef.current === geracao;
     setPerfilLoading(true);
     try {
       const dados = await meuPerfil();
+      if (!atual()) return;
       setPerfil(dados);
       setPerfilStale(false);
       setErroPerfil(null);
       await cacheSet('perfil', dados);
     } catch (erro) {
+      if (!atual()) return;
       const cache = await lerCachePerfil();
+      if (!atual()) return;
       if (cache) {
         setPerfil(cache);
         setPerfilStale(true);
@@ -66,13 +72,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setErroPerfil(mensagemErro(erro));
       }
     } finally {
-      setPerfilLoading(false);
+      if (atual()) setPerfilLoading(false);
     }
   }, []);
 
   const carregador = useMemo(() => criarCarregadorCoalescido(buscarPerfil), [buscarPerfil]);
   const carregarPerfil = carregador.carregar;
   const recarregarPerfil = carregador.recarregar;
+
+  const invalidarPerfil = useCallback(() => {
+    geracaoRef.current += 1;
+    carregador.reiniciar();
+  }, [carregador]);
+
+  const limparEstadoPerfil = useCallback(() => {
+    userIdRef.current = null;
+    setPerfil(null);
+    setPerfilStale(false);
+    setErroPerfil(null);
+    setPerfilLoading(false);
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -98,10 +117,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setSession(novaSessao);
 
       if (evento === 'SIGNED_OUT' || !novaSessao) {
-        userIdRef.current = null;
-        setPerfil(null);
-        setPerfilStale(false);
-        setErroPerfil(null);
+        invalidarPerfil();
+        limparEstadoPerfil();
         return;
       }
 
@@ -120,7 +137,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       ativo = false;
       assinatura.subscription.unsubscribe();
     };
-  }, [carregarPerfil]);
+  }, [carregarPerfil, invalidarPerfil, limparEstadoPerfil]);
 
   useEffect(() => {
     const assinatura = AppState.addEventListener('change', (estado) => {
@@ -150,29 +167,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [usuarioId]);
 
   const encerrarSessao = useCallback(async () => {
+    invalidarPerfil();
     try {
       await sair();
     } catch {
       // Mesmo com falha de rede, encerramos a sessão local.
     } finally {
       await cacheClear();
-      setPerfil(null);
-      setPerfilStale(false);
-      setErroPerfil(null);
+      limparEstadoPerfil();
       setSession(null);
-      userIdRef.current = null;
     }
-  }, []);
+  }, [invalidarPerfil, limparEstadoPerfil]);
 
   const encerrarTodasAsSessoes = useCallback(async () => {
+    invalidarPerfil();
     await sairDeTodosOsDispositivos();
     await cacheClear();
-    setPerfil(null);
-    setPerfilStale(false);
-    setErroPerfil(null);
+    limparEstadoPerfil();
     setSession(null);
-    userIdRef.current = null;
-  }, []);
+  }, [invalidarPerfil, limparEstadoPerfil]);
 
   const tipo = (perfil?.usuario?.tipo ?? null) as TipoConta | null;
   const precisaOnboarding = tipo === 'profissional' && !perfil?.profissional;

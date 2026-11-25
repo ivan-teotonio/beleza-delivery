@@ -50,4 +50,16 @@ describe('erros de OTP', () => {
       'Muitas tentativas em pouco tempo. Aguarde e tente novamente.',
     );
   });
+
+  it('traduz a frase do GoTrue para código expirado', () => {
+    expect(mensagemErro('Invalid or expired token')).toBe(
+      'O código expirou. Solicite um novo código.',
+    );
+  });
+
+  it('dá precedência ao limite de tentativas sobre token inválido ou expirado', () => {
+    expect(mensagemErro('email rate limit exceeded: Invalid or expired token')).toBe(
+      'Muitas tentativas em pouco tempo. Aguarde e tente novamente.',
+    );
+  });
 });

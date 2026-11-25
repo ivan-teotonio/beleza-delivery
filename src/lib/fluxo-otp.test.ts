@@ -99,4 +99,15 @@ describe('validarParametrosConfirmacao', () => {
       enviadoEmMs: 1764567890123,
     });
   });
+
+  it('rejeita timestamps absurdos e futuros além da tolerância de relógio', () => {
+    const agora = Date.now();
+    expect(validarParametrosConfirmacao('cliente@example.com', '1e21')).toBeNull();
+    expect(
+      validarParametrosConfirmacao('cliente@example.com', String(agora + 10 * 60 * 1000)),
+    ).toBeNull();
+    expect(
+      validarParametrosConfirmacao('cliente@example.com', String(agora + 60 * 1000)),
+    ).not.toBeNull();
+  });
 });

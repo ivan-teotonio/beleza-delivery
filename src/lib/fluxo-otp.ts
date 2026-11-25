@@ -7,6 +7,9 @@ interface ParametrosConfirmacao {
   enviadoEmMs: number;
 }
 
+/** Tolerância máxima para relógios locais adiantados em relação ao servidor. */
+const TOLERANCIA_FUTURO_MS = 5 * 60 * 1000;
+
 /** Parâmetros de deep link da tela de confirmação; null exige novo envio. */
 export function validarParametrosConfirmacao(
   email: unknown,
@@ -16,6 +19,7 @@ export function validarParametrosConfirmacao(
   if (typeof enviadoEm !== 'string' || !enviadoEm.trim()) return null;
   const enviadoEmMs = Number(enviadoEm);
   if (!Number.isFinite(enviadoEmMs) || enviadoEmMs <= 0) return null;
+  if (enviadoEmMs > Date.now() + TOLERANCIA_FUTURO_MS) return null;
   return { email, enviadoEmMs };
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,6 +32,8 @@ export default function ConfirmarCodigo() {
   const [carregando, setCarregando] = useState(false);
   const [ultimoEnvioEm, setUltimoEnvioEm] = useState(parametros?.enviadoEmMs ?? Date.now());
   const [agora, setAgora] = useState(Date.now());
+  const confirmandoRef = useRef(false);
+  const reenviandoRef = useRef(false);
   const { recarregarPerfil } = useSession();
 
   useEffect(() => {
@@ -47,7 +49,8 @@ export default function ConfirmarCodigo() {
   const contador = formatarContador(segundosRestantes(ultimoEnvioEm, agora));
 
   async function confirmar() {
-    if (!codigoValido(codigo) || carregando) return;
+    if (confirmandoRef.current || reenviandoRef.current || !codigoValido(codigo) || carregando) return;
+    confirmandoRef.current = true;
     setErro(null);
     setCarregando(true);
     try {
@@ -60,11 +63,14 @@ export default function ConfirmarCodigo() {
     } catch (falha) {
       setErro(mensagemErro(falha));
     } finally {
+      confirmandoRef.current = false;
       setCarregando(false);
     }
   }
 
   async function reenviar() {
+    if (reenviandoRef.current || confirmandoRef.current || carregando) return;
+    reenviandoRef.current = true;
     setErro(null);
     setCarregando(true);
     try {
@@ -75,6 +81,7 @@ export default function ConfirmarCodigo() {
     } catch (falha) {
       setErro(mensagemErro(falha));
     } finally {
+      reenviandoRef.current = false;
       setCarregando(false);
     }
   }

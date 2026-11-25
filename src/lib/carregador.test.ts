@@ -96,4 +96,51 @@ describe('criarCarregadorCoalescido', () => {
     expect(await jaResolveu(segundoRecarregar)).toBe(true);
     expect(buscar).toHaveBeenCalledTimes(2);
   });
+
+  it('reiniciar descarta a busca em andamento e permite carregar novamente', async () => {
+    const buscaAntiga = defer<string>();
+    const buscaNova = defer<string>();
+    const buscar = vi
+      .fn<() => Promise<string>>()
+      .mockImplementationOnce(() => buscaAntiga.promise)
+      .mockImplementationOnce(() => buscaNova.promise);
+    const { carregar, reiniciar } = criarCarregadorCoalescido(buscar);
+
+    const primeiro = carregar();
+    reiniciar();
+    const segundo = carregar();
+
+    expect(segundo).not.toBe(primeiro);
+    expect(buscar).toHaveBeenCalledTimes(2);
+
+    buscaAntiga.resolver('perfil antigo');
+    await primeiro;
+
+    expect(buscar).toHaveBeenCalledTimes(2);
+
+    buscaNova.resolver('perfil novo');
+    await segundo;
+  });
+
+  it('reiniciar permite novo recarregar sem reaproveitar o coalescido', async () => {
+    const primeiraBusca = defer<string>();
+    const novaBusca = defer<string>();
+    const buscar = vi
+      .fn<() => Promise<string>>()
+      .mockImplementationOnce(() => primeiraBusca.promise)
+      .mockImplementationOnce(() => novaBusca.promise);
+    const { recarregar, reiniciar } = criarCarregadorCoalescido(buscar);
+
+    const primeiro = recarregar();
+    reiniciar();
+    const segundo = recarregar();
+
+    expect(segundo).not.toBe(primeiro);
+    expect(buscar).toHaveBeenCalledTimes(2);
+
+    primeiraBusca.resolver('perfil antigo');
+    await primeiro;
+    novaBusca.resolver('perfil novo');
+    await segundo;
+  });
 });
