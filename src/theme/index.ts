@@ -4,7 +4,7 @@ export const colors = {
   primary: '#6B2148',
   primaryDark: '#4C1633',
   primarySoft: '#F6E8EF',
-  primaryBorder: '#D9A9C1',
+  primaryBorder: '#A9708F',
   accent: '#C96F56',
   accentDark: '#8F3F32',
   accentSoft: '#FCEAE4',
@@ -16,7 +16,7 @@ export const colors = {
   textMuted: '#5C5258',
   textOnPrimary: '#FFFFFF',
   border: '#E6DCD7',
-  borderStrong: '#B9A49D',
+  borderStrong: '#8A6F66',
   success: '#166534',
   successBg: '#DCFCE7',
   successBorder: '#86EFAC',
@@ -68,8 +68,8 @@ export const typography: Record<TypographyVariant, TextStyle> = {
   subtitle: { fontSize: 19, lineHeight: 26, fontWeight: '700', color: colors.text },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400', color: colors.text },
   bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '700', color: colors.text },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: colors.text },
-  caption: { fontSize: 13, lineHeight: 19, fontWeight: '400', color: colors.textMuted },
+  label: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: colors.text },
+  caption: { fontSize: 14, lineHeight: 20, fontWeight: '400', color: colors.textMuted },
   button: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.textOnPrimary },
 };
 
