@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   infoComparar: { flex: 1 },
-  nomeComparar: { fontSize: 13, fontWeight: '700', color: colors.text },
+  nomeComparar: { fontSize: 14, fontWeight: '700', color: colors.text },
   removerComparar: {
     minWidth: 48,
     minHeight: 48,

@@ -24,7 +24,7 @@ export default function TabsLayout() {
           paddingTop: 6,
           paddingBottom: 10,
         },
-        tabBarLabelStyle: { fontSize: 13, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 14, fontWeight: '700' },
         tabBarItemStyle: { minHeight: 48 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
