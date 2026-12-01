@@ -42,6 +42,12 @@ const ITENS_CLIENTE: ItemMenu[] = [
     descricao: 'Nome e telefone de contato',
     rota: '/editar-perfil',
   },
+  {
+    icon: 'person-add-outline',
+    titulo: 'Tornar-se profissional',
+    descricao: 'Ofereça seus serviços a domicílio e receba agendamentos',
+    rota: '/escolher-tipo',
+  },
 ];
 
 const ITENS_PROFISSIONAL: ItemMenu[] = [
