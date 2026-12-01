@@ -11,6 +11,7 @@ import { Notice } from '../../src/components/Notice';
 import { definirTipoConta } from '../../src/lib/api';
 import { mensagemErro } from '../../src/lib/errors';
 import { useSession } from '../../src/providers/SessionProvider';
+import { useToast } from '../../src/providers/ToastProvider';
 import { colors, radius, spacing } from '../../src/theme';
 
 const TIPOS = [
@@ -31,22 +32,25 @@ const TIPOS = [
 type TipoEscolhido = (typeof TIPOS)[number]['tipo'];
 
 export default function EscolherTipo() {
-  const [carregando, setCarregando] = useState(false);
+  const [carregandoTipo, setCarregandoTipo] = useState<TipoEscolhido | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const { recarregarPerfil } = useSession();
+  const { showToast } = useToast();
 
   async function escolher(tipo: TipoEscolhido) {
-    if (carregando) return;
+    if (carregandoTipo) return;
     setErro(null);
-    setCarregando(true);
+    setCarregandoTipo(tipo);
     try {
       await definirTipoConta(tipo);
       await recarregarPerfil();
       router.replace(tipo === 'cliente' ? '/inicio' : '/onboarding-profissional');
     } catch (falha) {
-      setErro(mensagemErro(falha));
+      const msg = mensagemErro(falha);
+      setErro(msg);
+      showToast(msg, 'error');
     } finally {
-      setCarregando(false);
+      setCarregandoTipo(null);
     }
   }
 
@@ -69,27 +73,30 @@ export default function EscolherTipo() {
       <FormError mensagem={erro} />
 
       <View style={styles.cards}>
-        {TIPOS.map((item) => (
-          <Card
-            key={item.tipo}
-            onPress={() => void escolher(item.tipo)}
-            disabled={carregando}
-            accessibilityLabel={item.titulo}
-            accessibilityHint={carregando ? 'Aguarde enquanto salvamos sua escolha.' : item.descricao}
-            style={styles.card}
-          >
-            <View style={styles.icone}>
-              <Ionicons name={item.icone} size={28} color={colors.primary} />
-            </View>
-            <View style={styles.cardTexto}>
-              <AppText variant="subtitle">{item.titulo}</AppText>
-              <AppText variant="caption" style={styles.descricao}>
-                {item.descricao}
-              </AppText>
-            </View>
-            <Ionicons name="chevron-forward" size={22} color={colors.textMuted} />
-          </Card>
-        ))}
+        {TIPOS.map((item) => {
+          const estáCarregando = carregandoTipo === item.tipo;
+          return (
+            <Card
+              key={item.tipo}
+              onPress={() => void escolher(item.tipo)}
+              disabled={estáCarregando}
+              accessibilityLabel={item.titulo}
+              accessibilityHint={estáCarregando ? 'Aguarde enquanto salvamos sua escolha.' : item.descricao}
+              style={styles.card}
+            >
+              <View style={styles.icone}>
+                <Ionicons name={item.icone} size={28} color={colors.primary} />
+              </View>
+              <View style={styles.cardTexto}>
+                <AppText variant="subtitle">{item.titulo}</AppText>
+                <AppText variant="caption" style={styles.descricao}>
+                  {item.descricao}
+                </AppText>
+              </View>
+              <Ionicons name="chevron-forward" size={22} color={colors.textMuted} />
+            </Card>
+          );
+        })}
       </View>
 
       <Notice
