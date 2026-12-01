@@ -39,7 +39,9 @@ export async function concluirVerificacao(
   try {
     const perfil = await deps.meuPerfil();
     await deps.recarregarPerfil();
-    deps.navegar(rotaInicial(perfil.usuario?.tipo ?? null, false));
+    const tipo = perfil.usuario?.tipo ?? null;
+    // Se o usuário ainda não escolheu o tipo de conta, envia para a tela de escolha
+    deps.navegar(tipo === null || tipo === 'incompleto' ? '/escolher-tipo' : rotaInicial(tipo, false));
   } catch {
     deps.navegar('/');
   }
