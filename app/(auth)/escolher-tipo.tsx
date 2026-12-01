@@ -8,6 +8,7 @@ import { Card } from '../../src/components/Card';
 import { FormError } from '../../src/components/ErrorState';
 import { Button } from '../../src/components/Button';
 import { Notice } from '../../src/components/Notice';
+import { Alert } from 'react-native';
 import { definirTipoConta } from '../../src/lib/api';
 import { mensagemErro } from '../../src/lib/errors';
 import { useSession } from '../../src/providers/SessionProvider';
@@ -34,17 +35,38 @@ type TipoEscolhido = (typeof TIPOS)[number]['tipo'];
 export default function EscolherTipo() {
   const [carregandoTipo, setCarregandoTipo] = useState<TipoEscolhido | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const { recarregarPerfil } = useSession();
+  const { perfil, tipo, recarregarPerfil } = useSession();
   const { showToast } = useToast();
 
-  async function escolher(tipo: TipoEscolhido) {
+  const tipoAtual = tipo ?? 'não definido';
+
+  async function escolher(tipoEscolhido: TipoEscolhido) {
     if (carregandoTipo) return;
+
+    const jaTemTipo = tipoAtual !== 'não definido';
+    const mensagemConfirmacao = jaTemTipo
+      ? `Você já é ${tipoAtual}. Deseja alterar para "${itemTitulo(tipoEscolhido)}"? Isso pode afetar seus dados existentes.`
+      : `Você escolheu "${itemTitulo(tipoEscolhido)}". Deseja continuar?`;
+
+    const confirmado = await new Promise<boolean>((resolve) => {
+      Alert.alert(
+        'Confirmar tipo de conta',
+        mensagemConfirmacao,
+        [
+          { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Confirmar', style: 'destructive', onPress: () => resolve(true) },
+        ],
+      );
+    });
+
+    if (!confirmado) return;
+
     setErro(null);
-    setCarregandoTipo(tipo);
+    setCarregandoTipo(tipoEscolhido);
     try {
-      await definirTipoConta(tipo);
+      await definirTipoConta(tipoEscolhido);
       await recarregarPerfil();
-      router.replace(tipo === 'cliente' ? '/inicio' : '/onboarding-profissional');
+      router.replace(tipoEscolhido === 'cliente' ? '/inicio' : '/onboarding-profissional');
     } catch (falha) {
       const msg = mensagemErro(falha);
       setErro(msg);
@@ -52,6 +74,10 @@ export default function EscolherTipo() {
     } finally {
       setCarregandoTipo(null);
     }
+  }
+
+  function itemTitulo(tipo: TipoEscolhido): string {
+    return tipo === 'cliente' ? 'Cliente' : 'Profissional';
   }
 
   return (
@@ -69,6 +95,14 @@ export default function EscolherTipo() {
       <AppText variant="body" color={colors.textMuted} style={styles.subtitulo}>
         Escolha o tipo de conta. Você poderá completar seu perfil depois.
       </AppText>
+
+      {tipoAtual !== 'não definido' ? (
+        <Notice
+          tone="info"
+          message={`Seu tipo atual: ${tipoAtual === 'cliente' ? 'Cliente' : 'Profissional'}. Escolha abaixo para alterar.`}
+          style={styles.avisoTipoAtual}
+        />
+      ) : null}
 
       <FormError mensagem={erro} />
 
@@ -104,14 +138,6 @@ export default function EscolherTipo() {
         message="Profissionais passam por aprovação administrativa antes de aparecer na busca. Você receberá uma notificação quando tudo estiver pronto."
         style={styles.aviso}
       />
-
-      <Button
-        label="Já tenho conta"
-        onPress={() => router.replace('/entrar')}
-        variant="outline"
-        icon="log-in-outline"
-        fullWidth={false}
-      />
     </Screen>
   );
 }
@@ -133,4 +159,5 @@ const styles = StyleSheet.create({
   cardTexto: { flex: 1 },
   descricao: { marginTop: spacing.xs },
   aviso: { marginTop: spacing.xl },
+  avisoTipoAtual: { marginTop: spacing.xs, marginBottom: spacing.md },
 });

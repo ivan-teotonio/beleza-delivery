@@ -1,10 +1,10 @@
 -- ============================================================
 -- 20261108001000 - Auth OTP: perfil incompleto e RPC definir_tipo_conta
+-- Versão atualizada: permite mudança de tipo de conta
 -- Aplique este script no Supabase Dashboard > SQL Editor
 -- ============================================================
 
 -- Amplia o CHECK de usuario.tipo com o estado 'incompleto'.
--- Mantem o default 'cliente' (seed legado).
 alter table public.usuario
   drop constraint if exists usuario_tipo_check;
 
@@ -51,8 +51,8 @@ for each row execute function public.handle_new_user();
 
 -- ------------------------------------------------------------
 -- RPC de definicao de tipo de conta (perfil incompleto).
--- Idempotente para o mesmo tipo; nega tipo diferente de cliente/profissional
--- e nega que um perfil ja definido (cliente/profissional/admin) mude de tipo.
+-- VERSÃO ATUALIZADA: permite mudança de tipo de cliente para profissional
+-- e vice-versa. Registra log de auditoria na mudança.
 -- ------------------------------------------------------------
 create or replace function public.definir_tipo_conta(p_tipo text)
 returns void
@@ -65,8 +65,7 @@ declare
   v_email text;
 begin
   if p_tipo not in ('cliente', 'profissional') then
-    raise exception 'Tipo de conta inválido: use cliente ou profissional.'
-      using errcode = 'P0001';
+    raise exception 'Tipo de conta inválido: use cliente ou profissional.' using errcode = 'P0001';
   end if;
 
   select tipo, email into v_atual, v_email
@@ -74,18 +73,15 @@ begin
   where id = auth.uid();
 
   if v_atual is null or v_atual = 'admin' then
-    raise exception 'Perfil sem tipo definido para prosseguir com o cadastro.'
-      using errcode = 'P0001';
+    raise exception 'Perfil sem tipo definido para prosseguir com o cadastro.' using errcode = 'P0001';
   end if;
 
-  if v_atual <> 'incompleto' then
-    if v_atual = p_tipo then
-      return;
-    end if;
-    raise exception 'Tipo de conta já definido para esta conta.'
-      using errcode = 'P0001';
+  -- Se já tem o mesmo tipo, apenas confirma (idempotente)
+  if v_atual = p_tipo then
+    return;
   end if;
 
+  -- Permite mudança de tipo (cliente <-> profissional)
   update public.usuario
      set tipo = p_tipo,
          atualizado_em = now()
@@ -98,7 +94,7 @@ begin
   end if;
 
   insert into public.log_auditoria (ator_usuario_id, acao, entidade, entidade_id, detalhe_json)
-  values (auth.uid(), 'tipo_definido', 'usuario', auth.uid(), jsonb_build_object('tipo', p_tipo));
+  values (auth.uid(), 'tipo_definido', 'usuario', auth.uid(), jsonb_build_object('tipo', p_tipo, 'tipo_anterior', v_atual));
 
   return;
 end;
