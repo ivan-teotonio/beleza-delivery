@@ -35,6 +35,8 @@ export default function OnboardingProfissional() {
   const [telefone, setTelefone] = useState('');
   const [bairro, setBairro] = useState('');
   const [cidade, setCidade] = useState('');
+  const [rua, setRua] = useState('');
+  const [numero, setNumero] = useState('');
   const [descricao, setDescricao] = useState('');
   const [distanciaMaxima, setDistanciaMaxima] = useState('10');
   const [faixasForm, setFaixasForm] = useState<FaixaForm[]>([
@@ -82,6 +84,7 @@ export default function OnboardingProfissional() {
     if (nome.trim().length < 2) return setErro('Informe seu nome completo.');
     if (onlyDigits(cpf).length !== 11) return setErro('Informe um CPF com 11 dígitos.');
     if (!bairro.trim() || !cidade.trim()) return setErro('Informe bairro e cidade de referência.');
+    if (!rua.trim() || !numero.trim()) return setErro('Informe rua e número do endereço.');
     if (lat == null || lng == null) return setErro('Capture sua localização de referência.');
     const problemas = validarFaixas(maxima, faixas);
     if (problemas.length > 0) return setErro(problemas[0]);
@@ -94,6 +97,8 @@ export default function OnboardingProfissional() {
         telefone: onlyDigits(telefone),
         bairro: bairro.trim(),
         cidade: cidade.trim(),
+        rua: rua.trim(),
+        numero: numero.trim(),
         lat,
         lng,
         descricao: descricao.trim(),
@@ -131,7 +136,7 @@ export default function OnboardingProfissional() {
         />
       }
     >
-      <PageHeader title="Cadastro profissional" back={false} subtitle="Configure seu atendimento a domicílio" />
+      <PageHeader title="Cadastro profissional" back subtitle="Configure seu atendimento a domicílio" />
 
       <Notice
         tone="info"
@@ -164,6 +169,8 @@ export default function OnboardingProfissional() {
       <SectionHeader title="Localização de referência" subtitle="Usada para calcular a distância até os clientes" />
       <TextField label="Bairro" required value={bairro} onChangeText={setBairro} />
       <TextField label="Cidade" required value={cidade} onChangeText={setCidade} />
+      <TextField label="Rua" required value={rua} onChangeText={setRua} />
+      <TextField label="Número" required value={numero} onChangeText={setNumero} />
       <Button
         label={lat != null ? 'Atualizar localização' : 'Capturar minha localização'}
         onPress={() => void capturarLocalizacao()}

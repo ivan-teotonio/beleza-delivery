@@ -141,6 +141,8 @@ export interface NovoProfissionalInput {
   telefone: string;
   bairro: string;
   cidade: string;
+  rua: string;
+  numero: string;
   lat: number;
   lng: number;
   descricao: string;
@@ -155,6 +157,8 @@ export async function criarPerfilProfissional(input: NovoProfissionalInput): Pro
     p_telefone: input.telefone,
     p_bairro: input.bairro,
     p_cidade: input.cidade,
+    p_rua: input.rua,
+    p_numero: input.numero,
     p_lat: input.lat,
     p_lng: input.lng,
     p_descricao: input.descricao,
