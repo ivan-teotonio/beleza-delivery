@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 
 -- ============================================================
 -- T1: check constraint de usuario.tipo aceita 'incompleto'
@@ -114,6 +114,33 @@ select is(
   (select tipo from public.usuario where id = '11111111-1111-1111-1111-111111111105'),
   'incompleto',
   'T7: authenticated nao pode update direto em usuario.tipo'
+);
+
+-- ============================================================
+-- T8: cliente antigo sem linha em public.cliente é reparado pela RPC
+-- ============================================================
+reset role;
+
+insert into auth.users (id, email, raw_user_meta_data)
+values ('11111111-1111-1111-1111-111111111106', 't6@beleza.app', jsonb_build_object('tipo', 'cliente', 'nome', 'Cliente Teste'));
+
+delete from public.cliente where usuario_id = '11111111-1111-1111-1111-111111111106'::uuid;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111106';
+
+select public.atualizar_dados_cliente('Cliente Atualizado', '81999999999');
+
+select is(
+  (select nome from public.cliente where usuario_id = '11111111-1111-1111-1111-111111111106'::uuid),
+  'Cliente Atualizado',
+  'T8: RPC repara cliente antigo sem linha e salva o nome'
+);
+
+select is(
+  (select telefone from public.cliente where usuario_id = '11111111-1111-1111-1111-111111111106'::uuid),
+  '81999999999',
+  'T8: RPC salva o telefone do cliente reparado'
 );
 
 select * from finish();

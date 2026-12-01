@@ -86,11 +86,21 @@ declare
   v_id uuid := public.meu_cliente_id();
   v_cliente public.cliente;
 begin
-  if v_id is null then
-    raise exception 'Apenas clientes possuem este perfil';
-  end if;
   if coalesce(length(trim(p_nome)), 0) < 2 then
     raise exception 'Informe seu nome completo';
+  end if;
+
+  -- Contas criadas antes do trigger de perfil podem nao ter linha em cliente.
+  if v_id is null then
+    insert into public.cliente (usuario_id, nome, telefone)
+    select u.id, trim(p_nome), nullif(trim(p_telefone), '')
+      from public.usuario u
+     where u.id = auth.uid() and u.tipo = 'cliente'
+    returning id into v_id;
+  end if;
+
+  if v_id is null then
+    raise exception 'Apenas clientes possuem este perfil';
   end if;
 
   update public.cliente

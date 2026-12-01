@@ -10,6 +10,10 @@ export function codigoValido(valor: string): boolean {
   return /^\d{6}$/.test(valor);
 }
 
+export function aoDigitarCodigo(definirCodigo: (valor: string) => void): (valor: string) => void {
+  return (valor) => definirCodigo(normalizarCodigo(valor));
+}
+
 export function segundosRestantes(enviadoEmMs: number, agoraMs: number): number {
   const decorrido = agoraMs - enviadoEmMs;
   const resto = OTP_VALIDADE_SEGUNDOS * 1000 - decorrido;

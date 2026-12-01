@@ -13,9 +13,9 @@ import { enviarCodigo, meuPerfil, verificarCodigo } from '../../src/lib/api';
 import { mensagemErro } from '../../src/lib/errors';
 import { concluirVerificacao, validarParametrosConfirmacao } from '../../src/lib/fluxo-otp';
 import {
+  aoDigitarCodigo,
   codigoValido,
   formatarContador,
-  normalizarCodigo,
   podeReenviar,
   segundosRestantes,
 } from '../../src/lib/otp';
@@ -127,7 +127,7 @@ export default function ConfirmarCodigo() {
           label="Código"
           required
           value={codigo}
-          onChangeText={normalizarCodigo}
+          onChangeText={aoDigitarCodigo(setCodigo)}
           placeholder="6 dígitos"
           keyboardType="number-pad"
           autoComplete="one-time-code"

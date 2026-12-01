@@ -3,6 +3,7 @@ import {
   OTP_TAMANHO,
   OTP_VALIDADE_SEGUNDOS,
   REENVIO_INTERVALO_SEGUNDOS,
+  aoDigitarCodigo,
   codigoValido,
   formatarContador,
   normalizarCodigo,
@@ -19,6 +20,12 @@ describe('helpers OTP', () => {
 
   it('normaliza o código para até 6 dígitos', () => {
     expect(normalizarCodigo('1a2-3 4\n5 6 7')).toBe('123456');
+  });
+
+  it('repassa ao estado somente os dígitos digitados', () => {
+    const valores: string[] = [];
+    aoDigitarCodigo((valor) => valores.push(valor))('1a2-3 4\n5 6 7');
+    expect(valores).toEqual(['123456']);
   });
 
   it('valida somente códigos de 6 dígitos', () => {
