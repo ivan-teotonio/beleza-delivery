@@ -10,16 +10,18 @@ export interface PageHeaderProps {
   subtitle?: string;
   /** Exibe a seta de voltar (padrão: true). */
   back?: boolean;
+  /** Rota de fallback quando não há histórico (padrão: '/perfil'). */
+  backRoute?: string;
   right?: React.ReactNode;
 }
 
 /** Cabeçalho padrão das telas internas, com alvo de toque acessível. */
-export function PageHeader({ title, subtitle, back = true, right }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, back = true, backRoute = '/perfil', right }: PageHeaderProps) {
   return (
     <View style={styles.container}>
       {back ? (
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/perfil'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(backRoute))}
           accessibilityRole="button"
           accessibilityLabel="Voltar"
           hitSlop={6}

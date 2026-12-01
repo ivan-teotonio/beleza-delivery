@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { Screen } from '../src/components/Screen';
 import { PageHeader } from '../src/components/PageHeader';
@@ -136,7 +137,7 @@ export default function OnboardingProfissional() {
         />
       }
     >
-      <PageHeader title="Cadastro profissional" back subtitle="Configure seu atendimento a domicílio" />
+      <PageHeader title="Cadastro profissional" back backRoute="/escolher-tipo" subtitle="Configure seu atendimento a domicílio" />
 
       <Notice
         tone="info"
@@ -229,4 +230,11 @@ const styles = StyleSheet.create({
   metade: { flex: 1 },
   semMargem: { marginBottom: 0 },
   linhaAcoes: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
+  voltar: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -spacing.sm,
+  },
 });
