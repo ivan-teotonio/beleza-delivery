@@ -58,7 +58,7 @@ export default function ConfirmarCodigo() {
         verificarCodigo,
         meuPerfil,
         recarregarPerfil,
-        navegar: (rota) => router.replace(rota),
+        navegar: (rota) => router.push(rota),
       });
     } catch (falha) {
       setErro(mensagemErro(falha));

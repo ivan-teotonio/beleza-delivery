@@ -66,7 +66,7 @@ export default function EscolherTipo() {
     try {
       await definirTipoConta(tipoEscolhido);
       await recarregarPerfil();
-      router.replace(tipoEscolhido === 'cliente' ? '/inicio' : '/onboarding-profissional');
+      router.push(tipoEscolhido === 'cliente' ? '/inicio' : '/onboarding-profissional');
     } catch (falha) {
       const msg = mensagemErro(falha);
       setErro(msg);
