@@ -6,6 +6,7 @@ import { Screen } from '../../src/components/Screen';
 import { AppText } from '../../src/components/AppText';
 import { Card } from '../../src/components/Card';
 import { FormError } from '../../src/components/ErrorState';
+import { Button } from '../../src/components/Button';
 import { Notice } from '../../src/components/Notice';
 import { definirTipoConta } from '../../src/lib/api';
 import { mensagemErro } from '../../src/lib/errors';
@@ -41,7 +42,7 @@ export default function EscolherTipo() {
     try {
       await definirTipoConta(tipo);
       await recarregarPerfil();
-      router.replace(tipo === 'cliente' ? '/cadastro?etapa=perfil' : '/onboarding-profissional');
+      router.replace(tipo === 'cliente' ? '/inicio' : '/onboarding-profissional');
     } catch (falha) {
       setErro(mensagemErro(falha));
     } finally {
@@ -95,6 +96,14 @@ export default function EscolherTipo() {
         tone="info"
         message="Profissionais passam por aprovação administrativa antes de aparecer na busca. Você receberá uma notificação quando tudo estiver pronto."
         style={styles.aviso}
+      />
+
+      <Button
+        label="Já tenho conta"
+        onPress={() => router.replace('/entrar')}
+        variant="outline"
+        icon="log-in-outline"
+        fullWidth={false}
       />
     </Screen>
   );
