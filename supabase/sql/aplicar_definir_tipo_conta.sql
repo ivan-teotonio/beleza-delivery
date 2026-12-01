@@ -119,7 +119,7 @@ values (
   'migracao_adicionar_rua_numero_profissional',
   'profissional',
   null,
-  jsonb_build_object('acao', 'add_columns', 'colunas', ['rua', 'numero'])
+  jsonb_build_object('acao', 'add_columns', 'colunas', '{rua, numero}'::text[])
 );
 
 -- ============================================================
