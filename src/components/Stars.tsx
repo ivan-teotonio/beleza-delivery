@@ -33,7 +33,7 @@ export function Stars({ nota, onChange, size = 20, showValue = false, total }: S
           <Ionicons
             name={preenchida ? 'star' : 'star-outline'}
             size={size}
-            color={preenchida ? colors.accentDark : colors.borderStrong}
+            color={preenchida ? colors.primaryDark : colors.borderStrong}
           />
         );
         if (!interativo) {
