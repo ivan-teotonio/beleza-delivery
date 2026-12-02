@@ -21,7 +21,7 @@ export function PageHeader({ title, subtitle, back = true, backRoute = '/perfil'
     <View style={styles.container}>
       {back ? (
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace(backRoute))}
+          onPress={() => router.replace(backRoute)}
           accessibilityRole="button"
           accessibilityLabel="Voltar"
           hitSlop={6}
